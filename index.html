@@ -34,10 +34,10 @@
 
   /* ---- Panel ---- */
   #panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); background: var(--panel);
-    border-left: 1px solid var(--line); overflow-y: auto; padding: 22px 22px 40px; backdrop-filter: blur(8px);
+    border-left: 1px solid var(--line); overflow-y: auto; padding: 22px 22px 40px;
     transition: transform .25s ease; }
   #panel.hidden { transform: translateX(100%); }
-  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px; }
+  header { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -22px; z-index: 1; margin: -22px -22px 12px; padding: 22px 22px 10px; background: #080808; }
   h1 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .32em; }
   h1 span { color: var(--red); }
   h2 { margin: 0 0 12px; font-size: 10px; font-weight: 500; color: var(--dim); letter-spacing: .2em;
@@ -61,11 +61,13 @@
   button:disabled { color: var(--faint); border-color: var(--line); cursor: default; }
   button.primary { background: var(--fg); color: #000; border-color: var(--fg); font-weight: 600; }
   button.primary:hover:not(:disabled) { background: #fff; }
-  button.primary:disabled { background: transparent; }
+  button.primary:disabled { background: transparent; color: var(--faint); border-color: var(--line); }
   .seg { display: grid; grid-template-columns: repeat(9, 1fr); }
+  .seg.mirrors { grid-template-columns: repeat(6, 1fr) 1.7fr; }
   .seg button { border-right-width: 0; padding: 8px 0; }
   .seg button:last-child { border-right-width: 1px; }
   .seg button.on { background: var(--fg); color: #000; }
+  .two.even { grid-template-columns: 1fr 1fr !important; }
   .two { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
   .hint { color: var(--dim); font-size: 10px; margin: 0; text-transform: none; letter-spacing: .02em; }
   .map { display: grid; border-top: 1px solid var(--line); }
@@ -96,14 +98,14 @@
 <div id="hud">
   <div class="tc"><img id="logo" src="logo.png" alt="NO-MAD"><span>@no.mad.dj_</span></div>
   <div class="tl"><span class="em" id="sceneNo">01</span><span id="sceneName">LINE</span></div>
-  <div class="tr"><span id="srcName">NO INPUT</span><i id="dot"></i></div>
+  <div class="tr"><span id="srcName">NO INPUT — PRESS S › 01 INPUT</span><i id="dot"></i></div>
   <div class="bl"><b id="bpm">---.-</b><span>BPM</span></div>
   <div class="br"><span>BAR</span><b id="pos">001.1</b></div>
   <div class="bc"><span>B</span><i class="m"><i id="mB"></i></i><span>M</span><i class="m"><i id="mM"></i></i><span>H</span><i class="m"><i id="mH"></i></i></div>
 </div>
 
 <aside id="panel">
-  <header><img class="plogo" src="logo.png" alt="NO-MAD"><span class="hint">S — toggle panel</span></header>
+  <header><img class="plogo" src="logo.png" alt="NO-MAD"><button id="hidePanel" class="pick">Hide · S</button></header>
   <p style="margin:-10px 0 22px"><a class="ig" href="https://www.instagram.com/no.mad.dj_/" target="_blank" rel="noopener">Instagram @no.mad.dj_ ↗</a></p>
 
   <section>
@@ -119,10 +121,23 @@
   <section>
     <h2>02 Scene</h2>
     <div class="seg" id="scenes"></div>
-    <div class="two">
-      <label>Video for DETECT (scene 8) — plays muted, loops<input id="vidFile" type="file" accept="video/*"></label>
-      <button id="camBtn">Webcam</button>
+    <button id="camBtn">Webcam</button>
+    <div class="asset"><span>Or a video</span><code id="stVideo">none</code><label class="pick">Choose video<input id="vidFile" type="file" accept="video/*" hidden></label></div>
+    <p class="hint">Mirror the webcam or video — M steps through. Random changes every two bars.</p>
+    <div class="seg mirrors" id="mirrors"></div>
+    <label>Mirror style<select id="mirrorStyle"><option value="tiles">Tiles — you, in every part</option><option value="kaleido">Kaleidoscope — folded around your face</option></select></label>
+    <label class="row"><input id="cutout" type="checkbox"> Show only me — darken everything around me</label>
+    <label class="row"><input id="object" type="checkbox"> 3D object on the webcam or video</label>
+    <div class="two even">
+      <label>Object<select id="objectKind"><option value="brain">Brain</option><option value="bust">Bust</option><option value="object">Your 3D file</option></select></label>
+      <label>Where<select id="objectAt"><option value="head">On the head</option><option value="hands">Between the hands</option><option value="chest">On the chest</option><option value="float">Free</option></select></label>
     </div>
+    <div class="asset"><span>Your 3D file</span><code id="stObject">none</code><label class="pick">Choose 3D file<input id="objectFile" type="file" accept=".obj,.stl,.glb,.3mf" hidden></label></div>
+    <div class="two">
+      <label>Object size<input id="objectSize" type="range" min="0.2" max="4" step="0.05"></label>
+      <button id="objectReset">Reset</button>
+    </div>
+    <p class="hint">Place it on the picture: drag to move, wheel or pinch to resize, Shift + drag to turn, double-click to reset. On a body part it keeps your place and follows you.</p>
     <label class="row"><input id="strobe" type="checkbox"> Strobe on downbeat — photosensitivity warning</label>
   </section>
 
@@ -147,23 +162,24 @@
   <section>
     <h2>05 Your files — optional</h2>
     <div class="asset"><span>Font</span><code id="stFont">system</code><label class="pick">Choose<input id="fontFile" type="file" accept=".woff2,.woff,.ttf,.otf" hidden></label></div>
-    <div class="asset"><span>Body<em>scene 6</em></span><code id="stBody">built-in</code><label class="pick">Choose<input id="bodyFile" type="file" accept=".obj" hidden></label></div>
-    <div class="asset"><span>Brain<em>scene 7</em></span><code id="stBrain">built-in</code><label class="pick">Choose<input id="brainFile" type="file" accept=".obj,video/*" hidden></label></div>
-    <div class="asset"><span>Bust<em>scene 9</em></span><code id="stBust">none</code><label class="pick">Choose<input id="bustFile" type="file" accept=".obj" hidden></label></div>
+    <div class="asset"><span>Body<em>scene 6</em></span><code id="stBody">built-in</code><label class="pick">Choose<input id="bodyFile" type="file" accept=".obj,.stl,.glb,.3mf" hidden></label></div>
+    <div class="asset"><span>Brain<em>scene 7</em></span><code id="stBrain">built-in</code><label class="pick">Choose<input id="brainFile" type="file" accept=".obj,.stl,.glb,.3mf,video/*" hidden></label></div>
+    <div class="asset"><span>Bust<em>scene 9</em></span><code id="stBust">none</code><label class="pick">Choose<input id="bustFile" type="file" accept=".obj,.stl,.glb,.3mf" hidden></label></div>
     <div class="asset"><span>Overlay video<em>all scenes</em></span><code id="stOverlay">none</code><label class="pick">Choose<input id="ovFile" type="file" accept="video/*" hidden></label></div>
+    <label class="row"><input id="brainVideo" type="checkbox"> Brain: show the video instead of 3D</label>
     <label class="row"><input id="overlay" type="checkbox"> Show overlay</label>
     <div class="two">
       <label>Overlay mix<select id="ovBlend"><option value="screen">Screen (black = see-through)</option><option value="source-over">Normal</option><option value="lighter">Add (glow)</option></select></label>
       <label>Opacity<input id="ovOpacity" type="range" min="0" max="1" step="0.05"></label>
     </div>
-    <p class="hint">"Choose" lasts until reload. To keep a file, save it next to index.html as font.woff2 · body.obj · brain.mp4 · bust.obj · overlay.mp4</p>
+    <p class="hint">"Choose" lasts until reload. To keep a file, save it next to index.html as font.woff2 · body.obj · brain.mp4 · bust.obj · object.glb · overlay.mp4. 3D files can be .obj, .stl, .glb or .3mf.</p>
   </section>
 
   <section>
     <h2>06 Keys</h2>
     <div class="keys">
       <kbd>1–9</kbd><span>Scene</span><kbd>← →</kbd><span>Prev / next scene</span>
-      <kbd>X</kbd><span>Hacker layer</span><kbd>O</kbd><span>Overlay video</span><kbd>Space</kbd><span>Trigger text</span><kbd>T</kbd><span>Strobe</span>
+      <kbd>M</kbd><span>Mirror</span><kbd>D</kbd><span>3D object</span><kbd>X</kbd><span>Hacker layer</span><kbd>O</kbd><span>Overlay video</span><kbd>Space</kbd><span>Trigger text</span><kbd>T</kbd><span>Strobe</span>
       <kbd>B</kbd><span>Blackout (text stays)</span><kbd>F</kbd><span>Fullscreen</span>
       <kbd>H</kbd><span>Hide HUD</span><kbd>S</kbd><span>Panel</span>
     </div>
@@ -179,7 +195,7 @@ const FG = '220,220,220', RED = '255,59,48';
 const clock = () => performance.now() / 1000;   // one timeline for frames, kicks and MIDI timestamps
 
 /* ---------- Settings (persisted per browser) ---------- */
-const DEFAULTS = { overlay: false, ovBlend: 'screen', ovOpacity: .7, hacker: false, react: 1.5, scene: 0, strobe: false, sens: 1.5, auto: '16',
+const DEFAULTS = { object: false, objectKind: 'brain', objectAt: 'head', objectSize: 1, objectMoved: {}, objectTurned: [0, 0], brainVideo: false, cutout: false, mirror: 'off', mirrorStyle: 'tiles', overlay: false, ovBlend: 'screen', ovOpacity: .7, hacker: false, react: 1.5, scene: 0, strobe: false, sens: 1.5, auto: '16',
   phrases: 'SYSTEM ONLINE\nNO SLEEP TILL SUNRISE\nTECHNO IS THE MESSAGE', map: {} };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('deckvis') || '{}')); } catch {}
@@ -187,10 +203,11 @@ const save = () => { try { localStorage.setItem('deckvis', JSON.stringify(settin
 
 /* ---------- Canvas + overlays ---------- */
 let W = 0, H = 0, DPR = 1;
+const MAX_PIXELS = 3e6;          // Retina and 4K screens are drawn at this size and scaled up: full size halves the frame rate
 const vignette = document.createElement('canvas');
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
+  DPR = Math.min(devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / Math.max(1, W * H)));
   canvas.width = glCanvas.width = W * DPR; canvas.height = glCanvas.height = H * DPR;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   vignette.width = W; vignette.height = H;
@@ -209,13 +226,16 @@ function regrain() {
   gctx.putImageData(gimg, 0, 0);
 }
 
+// Overlay lines are stroked one by one: Chrome draws a lone straight line very cheaply, but a path with many lines or a curve costs several times more.
+const line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+
 /* ---------- Audio ---------- */
 const actx = new AudioContext();
 const analyser = actx.createAnalyser();
 analyser.fftSize = 2048;
 analyser.smoothingTimeConstant = 0.3;
+analyser.minDecibels = -90; analyser.maxDecibels = -10;   // loud mastered tracks / full-scale DJ output would saturate the default -30 dB ceiling
 const freq = new Uint8Array(analyser.frequencyBinCount);
-const wave = new Uint8Array(analyser.fftSize);
 let source = null;
 
 // Any AudioNode (loopback input, file, oscillator) can drive the visuals.
@@ -312,7 +332,7 @@ const bandAvg = (lo, hi) => { let s = 0; for (let i = lo; i < hi; i++) s += freq
 // emit: 0 sphere shell · 1 ring · 2 filled volume. Colours are linear RGB, mixed per particle.
 const SCENES = [
   { name: 'EMBER',   beatColor: true, colA: [1, .07, .03], colB: [.85, .3, .04], emit: 0, freq: .9, speed: .26, life: 5, radius: .7, trail: .14, point: 1.6, kick: 1.2, alpha: .15 },
-  { name: 'LATTICE', beatColor: true, type: 'shape', shape: 'pyramid', mode: 0, colA: [.85, .85, .9], colB: [1, .1, .05], size: 1.7, amp: .1,  freq: [.5, 3],   camZ: 4.4, trail: .55 },
+  { name: 'LATTICE', beatColor: true, type: 'pyramid', colA: [.85, .85, .9], colB: [1, .1, .05], trail: .4 },
   { name: 'TUBE',    beatColor: true, type: 'shape', shape: 'cyl',    mode: 0, colA: [.8, .8, .8],   colB: [1, .14, .07], size: 1.5, amp: .09, freq: [.5, 2.5], camZ: 4.2, trail: .5 },
   { name: 'PULSAR',  type: 'shape', shape: 'sphere', mode: 1, colA: [.85, .85, .88], colB: [1, .08, .04], size: 1.6, amp: .4,  freq: [1, 3],  camZ: 4.8, trail: .45 },
   { name: 'NODES',   type: 'nodes' },
@@ -324,6 +344,7 @@ const SCENES = [
 
 const N_PARTICLES = 1 << 17;   // 131k points
 // 3D simplex noise by Ian McEwan, Ashima Arts — MIT License (https://github.com/ashima/webgl-noise)
+const GLSL_HASH = `float hash(float n){ return fract(sin(n)*43758.5453123); }`;
 const GLSL_NOISE = `
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -415,7 +436,7 @@ const FADE_FS = `#version 300 es
 precision mediump float; uniform float uA; out vec4 o;
 void main(){ o=vec4(0.02,0.02,0.02,uA); }`;
 
-// Shape scenes (LATTICE / TUBE / PULSAR): a fixed point grid displaced at draw time.
+// Shape scenes (TUBE / PULSAR): a fixed point grid displaced at draw time.
 // Mode 0 (after tgcnzn/Interactive-Particles-Music-Visualizer, MIT): curl-noise target, eased with pow(d,4),
 // so most points hold the shape and a few fly off, growing and reddening with distance.
 // Mode 1: noise spikes along the surface normal.
@@ -444,27 +465,69 @@ void main(){
   vCol=vec4(mix(uColA,uColB,d), (0.38+d*0.62)*uGain);
 }`;
 
+// LATTICE: a black pyramid of glowing triangular panels, after the LED pyramid and its triangle lattice on Daft Punk's Alive 2006/07 tour.
+const PYRAMID = { half: 1.3, tall: 1.3 * Math.SQRT2 };                          // these proportions make every panel equilateral
+const PANEL_VS = `#version 300 es
+precision highp float;
+in vec3 aPos; in vec3 aMid; in vec3 aNor; in vec4 aId;                          // corner, panel centre, face normal; face, height 0–1, two random numbers
+uniform mat4 uMVP; uniform float uTime, uWave, uKick, uBurst, uBass, uHat, uClap, uFace, uMirror;
+uniform vec3 uEye;
+out vec3 vBary; out float vLit; out float vFade;
+${GLSL_HASH}
+void main(){
+  float h=aId.y, tip=smoothstep(0.80,0.84,h);
+  float wave=exp(-pow((h-uWave)*4.5,2.0))*uKick, far=uBurst*(0.15+aId.z*aId.z*1.5);      // kick: light climbs and lifts the skin; the "1": panels fly off
+  float a=uBurst*(aId.w-0.5)*9.0, c=cos(a), s=sin(a);
+  vec3 ax=normalize(vec3(aId.w-0.5,aId.z-0.4,0.5-aId.z*aId.w)), d=(aPos-aMid)*0.95;
+  d=d*c+cross(ax,d)*s+ax*dot(ax,d)*(1.0-c);
+  vec3 p=aMid+d+aNor*(wave*0.13+far)+vec3(0.0,far*0.35+tip*(0.06+uBass*0.22+uKick*0.10),0.0);
+  float blink=step(1.0-uHat*0.14,hash(aId.z*91.7+floor(uTime*12.0)+aId.w*13.0));           // hats: single panels
+  vLit=0.02+wave*0.95+blink*0.8+uClap*step(abs(aId.x-uFace),0.1)*0.7+tip*(0.25+uBass*0.8)+uBurst*aId.z*0.6;
+  float under=p.y+${PYRAMID.tall.toFixed(4)}*0.5;                                          // height above the floor
+  vFade=(uMirror>0.0 ? 0.26*exp(-max(under,0.0)*2.6) : 1.0)*(0.45+0.55*clamp(dot(aNor,normalize(uEye-p))*1.6+0.25,0.0,1.0));
+  if(uMirror>0.0) p.y=-p.y-${PYRAMID.tall.toFixed(4)}-0.03;
+  int k=gl_VertexID%3; vBary=vec3(k==0,k==1,k==2);
+  gl_Position=uMVP*vec4(p,1.0);
+}`;
+const PANEL_FS = `#version 300 es
+precision highp float;
+in vec3 vBary; in float vLit; in float vFade; uniform vec3 uColA, uColB; uniform float uGlow; out vec4 o;
+void main(){
+  float m=min(vBary.x,min(vBary.y,vBary.z)), w=fwidth(m), edge=1.0-smoothstep(w*0.7,w*1.9,m), glow=exp(-m*14.0);
+  vec3 col=vec3(0.012)+uColB*vLit*(0.30+0.9*glow)+mix(uColA,uColB,0.35)*glow*0.10*uGlow+mix(uColA,vec3(1.0),clamp(vLit-0.6,0.0,0.6))*edge*(0.34+0.25*uGlow+vLit);
+  o=vec4(col*vFade,1.0);
+}`;
+// Echoes of the whole outline, spreading behind the pyramid after each kick.
+const ECHO_VS = `#version 300 es
+precision highp float;
+in vec3 aPos; uniform mat4 uMVP; uniform vec2 uEcho[4]; uniform vec3 uColB; out vec4 vCol;     // age 0–1, strength
+void main(){
+  vec2 e=uEcho[gl_InstanceID]; float floorY=${(-PYRAMID.tall / 2).toFixed(4)}, k=1.0+e.x*2.4;
+  gl_Position=uMVP*vec4(aPos.x*k,floorY+(aPos.y-floorY)*k,aPos.z*k,1.0); vCol=vec4(uColB,(1.0-e.x)*(1.0-e.x)*e.y);
+}`;
+function genPyramid(rows) {
+  const { half: w, tall } = PYRAMID, out = [], apex = [0, tall / 2, 0], base = [[-w, -tall / 2, w], [w, -tall / 2, w], [w, -tall / 2, -w], [-w, -tall / 2, -w]];
+  for (let f = 0; f < 4; f++) {
+    const A = base[f], B = base[(f + 1) % 4], n = [A[0] + B[0], w * w * 2 / tall, A[2] + B[2]], l = Math.hypot(...n), nor = n.map(v => v / l);
+    const at = (i, j) => [0, 1, 2].map(k => A[k] + (B[k] - A[k]) * i / rows + (apex[k] - A[k]) * j / rows);
+    const panel = (...c) => {
+      const mid = [0, 1, 2].map(k => (c[0][k] + c[1][k] + c[2][k]) / 3), id = [f, mid[1] / tall + .5, Math.random(), Math.random()];
+      for (const p of c) out.push(...p, ...mid, ...nor, ...id);
+    };
+    for (let j = 0; j < rows; j++) for (let i = 0; i < rows - j; i++) {
+      panel(at(i, j), at(i + 1, j), at(i, j + 1));
+      if (i < rows - j - 1) panel(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+    }
+  }
+  return new Float32Array(out);
+}
+
 // Point grids for the shape scenes; each call randomises the density, like the reference's resetMesh().
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 function genShape(kind) {
   const P = [];
   const push = (x, y, z, nx, ny, nz) => P.push(x, y, z, nx, ny, nz);
-  if (kind === 'pyramid') {                 // square pyramid: 4 triangular faces + base, grid density re-rolled each reset
-    const n = ri(26, 70), b = ri(14, 40), w = 1.1, h = 1.1, apex = [0, h, 0];
-    const base = [[-w, -h, -w], [w, -h, -w], [w, -h, w], [-w, -h, w]];
-    for (let f = 0; f < 4; f++) {
-      const A = base[f], B = base[(f + 1) % 4];
-      const e1 = [0, 1, 2].map(k => B[k] - A[k]), e2 = [0, 1, 2].map(k => apex[k] - A[k]);
-      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
-      const l = Math.sqrt(nx * nx + ny * ny + nz * nz); nx /= l; ny /= l; nz /= l;
-      if (nx * (A[0] + B[0]) + nz * (A[2] + B[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }   // face outward
-      for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
-        const u = i / n, v = j / n;
-        push(A[0] + e1[0] * u + e2[0] * v, A[1] + e1[1] * u + e2[1] * v, A[2] + e1[2] * u + e2[2] * v, nx, ny, nz);
-      }
-    }
-    for (let i = 0; i <= b; i++) for (let j = 0; j <= b; j++) push(-w + 2 * w * i / b, -h, -w + 2 * w * j / b, 0, -1, 0);
-  } else if (kind === 'cyl') {
+  if (kind === 'cyl') {
     const rs = 64 * ri(1, 3), hs = 64 * ri(1, 5), len = 6;
     for (let i = 0; i < rs; i++) for (let j = 0; j <= hs; j++) {
       const a = i / rs * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
@@ -499,168 +562,56 @@ function runTweens(now) {
   }
 }
 
-// Line scenes: no vertex buffers — each fibre / streak is 2 vertices, derived from gl_VertexID.
-const N_FIBERS = 90000, N_STREAKS = 150000;
-const GLSL_HASH = `float hash(float n){ return fract(sin(n)*43758.5453123); }`;
+// FIBER and SIGNAL draw one short line per fibre on the surface of a model. body.bin / brain.bin hold real anatomy
+// (made by tools/bake_models.py); 3D files loaded by hand become the same 16-byte records (mesh-worker.js).
+const N_FIBERS = 90000, N_STREAKS = 140000;
+const MODEL_SCALE = 2, MODEL_STRIDE = 16, N_PULSES = 3;
 
 const LINE_FS = `#version 300 es
 precision mediump float; in vec4 vCol; out vec4 o; void main(){ o=vCol; }`;
 
-// Loaded 3D models (OBJ): fibres / streaks are spread evenly over the real surface.
+const MODEL_FS = `#version 300 es
+precision mediump float; uniform highp float uSolid; in vec4 vCol; out vec4 o;
+void main(){ if(uSolid>0.0 && distance(gl_PointCoord,vec2(0.5))>0.5) discard; o=vCol; }`;
+
 // One instance per fibre; gl_VertexID 0/1 is the root / tip of the line.
 const MODEL_VS = `#version 300 es
 precision highp float;
-in vec3 aPos; in vec3 aNor;
-uniform mat4 uMVP; uniform float uTime, uFur, uRuffle, uLen, uGain, uSpark, uWaveR, uWave, uBreath, uLit;
-uniform vec3 uLight, uCol;
+in vec4 aPos; in vec3 aNor; in vec3 aTan;      // aPos.w: 1 on open surface, low inside folds and creases
+uniform mat4 uMVP; uniform float uTime, uFur, uRuffle, uLen, uGain, uSpark, uBreath, uRim, uFold, uPulseGlow;
+uniform vec3 uEye, uLight, uCol, uRimCol;       // eye and light in model space, so the light stays put while the model turns
+uniform float uSolid;                          // > 0: draw the bare surface as discs of this many pixels (at distance 1)
+uniform vec3 uTear;                             // glitch: how far bands of the model jump sideways, bands per screen, seed
+uniform vec4 uPulse[${N_PULSES}]; uniform vec2 uPulseA[${N_PULSES}];   // ring origin + radius; strength + redness
 out vec4 vCol;
 ${GLSL_NOISE}
 ${GLSL_HASH}
+float tear(vec4 c){ return uTear.x>0.0 ? (hash(floor(c.y/c.w*uTear.y)+uTear.z)-0.5)*uTear.x*c.w : 0.0; }
 void main(){
-  float id=float(gl_InstanceID), end=float(gl_VertexID);
-  float h=hash(id*3.7+1.7);
-  vec3 N=normalize(aNor), p=aPos*(1.0+uBreath);
-  vec3 q=p*1.4+uTime*0.15, n3=vec3(snoise(q),snoise(q+5.2),snoise(q+9.7));
-  p+=uRuffle*0.035*n3;
-  vec3 T=normalize(cross(N,normalize(n3+vec3(0.0,0.37,0.0))));        // combed along a flowing direction on the surface
-  float wave=exp(-pow((length(aPos)-uWaveR)*5.0,2.0))*uWave;           // pulse travelling out from the centre
-  vec3 dir=normalize(T*(1.0-uFur)+N*(uFur+wave)*(0.4+h));
-  vec4 c=uMVP*vec4(p+dir*uLen*(0.5+h)*(1.0+wave*2.0)*end,1.0); gl_Position=c;
-  float lit=mix(1.0, 0.12+0.88*pow(max(dot(N,uLight),0.0)*0.85+0.15,1.3), uLit);
-  float spark=uSpark*step(0.993,h);
-  vCol=vec4(uCol*lit+wave*0.35+spark, (0.085+spark+wave*0.3)*uGain*(1.0-0.55*end));
+  float id=float(gl_InstanceID), end=float(gl_VertexID), h=hash(id*3.7+1.7);
+  vec3 N=normalize(aNor), p=aPos.xyz*${MODEL_SCALE.toFixed(1)}*(1.0+uBreath), V=normalize(uEye-p);
+  float nv=dot(N,V), front=smoothstep(-0.2,0.2,nv);
+  if(front<=0.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); vCol=vec4(0.0); return; }     // far side: hidden by the body itself
+  if(uSolid>0.0){
+    vec4 s=uMVP*vec4(p-N*0.02-V*0.035,1.0); gl_PointSize=uSolid*0.038*mix(0.45,1.0,smoothstep(0.0,0.45,nv))/s.w; s.x+=tear(s); gl_Position=s; vCol=vec4(0.0); return;
+  }
+  float wave=0.0, red=0.0;
+  for(int i=0;i<${N_PULSES};i++){
+    float w=exp(-pow((distance(p,uPulse[i].xyz)-uPulse[i].w)*(8.0-uPulseGlow),2.0))*uPulseA[i].x; wave+=w; red+=w*uPulseA[i].y;
+  }
+  vec3 q=p*2.2+uTime*0.15, n3=vec3(snoise(q),snoise(q+5.2),snoise(q+9.7));
+  vec3 T=normalize(aTan+n3*(0.12+uRuffle*0.5));
+  float fur=clamp(uFur+wave*0.5,0.0,1.0);
+  vec3 dir=normalize(T*(1.0-fur)+N*fur*(0.4+h));
+  vec4 c=uMVP*vec4(p+dir*uLen*(0.5+h)*(1.0+wave)*end,1.0); c.x+=tear(c); gl_Position=c;
+  float th=dot(T,normalize(uLight+V)), sheen=pow(max(1.0-th*th,0.0),30.0)*max(dot(N,uLight),0.0);   // hair-like highlight
+  float open=mix(1.0,smoothstep(0.12,0.85,aPos.w),uFold);
+  float rim=pow(1.0-clamp(nv,0.0,1.0),3.0);
+  vec3 col=uCol*(0.10+max(dot(N,uLight),0.0)*0.75+sheen*0.6)*open + uRimCol*rim*uRim*(1.0-0.75*fur);           // standing fibres would pile up into a solid edge
+  col+=mix(uRimCol,vec3(1.0,0.16,0.1),clamp(red/max(wave,1e-3),0.0,1.0))*wave*uPulseGlow*(0.3+0.7*open);
+  col+=uSpark*step(0.993,hash(id*1.3+floor(uTime*9.0)))*0.8;
+  vCol=vec4(col*uGain, front*(1.0-(0.6+0.35*fur)*end)*0.34);
 }`;
-
-// OBJ → { V: positions, I: triangle indices } (polygons fan-triangulated, negative indices supported)
-function parseOBJ(text) {
-  const V = [], I = [];
-  let i = 0;
-  while (i < text.length) {
-    let j = text.indexOf('\n', i); if (j < 0) j = text.length;
-    const c0 = text.charCodeAt(i), c1 = text.charCodeAt(i + 1);
-    if (c0 === 118 && (c1 === 32 || c1 === 9)) {                       // "v "
-      const p = text.slice(i + 2, j).trim().split(/\s+/);
-      V.push(+p[0], +p[1], +p[2]);
-    } else if (c0 === 102 && (c1 === 32 || c1 === 9)) {                // "f "
-      const t = text.slice(i + 2, j).trim().split(/\s+/), nv = V.length / 3;
-      const idx = t.map(s => { const k = parseInt(s, 10); return k < 0 ? nv + k : k - 1; });
-      for (let k = 1; k + 1 < idx.length; k++) I.push(idx[0], idx[k], idx[k + 1]);
-    }
-    i = j + 1;
-  }
-  return { V: new Float32Array(V), I: new Uint32Array(I) };
-}
-
-// Area-weighted surface samples → interleaved [pos, normal] ready for the GPU.
-// kind 'body': tallest axis becomes up, height ≈ 3.4.  kind 'brain': fits a ~2.4 box.  Normals are flipped to face outward.
-function sampleModel({ V, I }, n, kind) {
-  if (!I.length) throw new Error('no faces found');
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let k = 0; k < V.length; k += 3) for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], V[k + a]); max[a] = Math.max(max[a], V[k + a]); }
-  const ext = [0, 1, 2].map(a => max[a] - min[a]), ctr = [0, 1, 2].map(a => (max[a] + min[a]) / 2);
-  const up = kind === 'body' ? ext.indexOf(Math.max(...ext)) : 1;     // Z-up or X-up bodies get stood upright
-  const axes = up === 1 ? [0, 1, 2] : up === 2 ? [0, 2, 1] : [1, 0, 2];
-  const scale = (kind === 'body' ? 3.4 : 2.4) / Math.max(...ext);
-  const P = k => axes.map(a => (V[k * 3 + a] - ctr[a]) * scale);
-  const nt = I.length / 3, cum = new Float64Array(nt); let tot = 0;
-  for (let t = 0; t < nt; t++) {
-    const a = P(I[t * 3]), b = P(I[t * 3 + 1]), c = P(I[t * 3 + 2]);
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    tot += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; cum[t] = tot;
-  }
-  const out = new Float32Array(n * 6);
-  for (let s = 0; s < n; s++) {
-    let lo = 0, hi = nt - 1; const r = Math.random() * tot;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
-    const a = P(I[lo * 3]), b = P(I[lo * 3 + 1]), c = P(I[lo * 3 + 2]);
-    let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
-    const p = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v);
-    const e1 = [0, 1, 2].map(k => b[k] - a[k]), e2 = [0, 1, 2].map(k => c[k] - a[k]);
-    let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
-    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-    const ox = p[0], oy = kind === 'body' ? 0 : p[1], oz = p[2];       // outward = away from the vertical axis (body) / centre (brain)
-    if (nx * ox + ny * oy + nz * oz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    out.set([p[0], p[1], p[2], nx, ny, nz], s * 6);
-  }
-  return out;
-}
-
-// Built-in anatomy: smooth signed-distance shapes, sampled into the same [pos, normal] format as loaded OBJ models.
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
-const sdEll = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], e = (z - c[2]) / r[2]; return (Math.sqrt(a * a + b * b + e * e) - 1) * (r[3] || (r[3] = Math.min(r[0], r[1], r[2]))); };
-function sdCone(x, y, z, a, b, r1, r2) {                     // capsule with radius tapering from a to b
-  const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];
-  const h = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz)));
-  const qx = px - bx * h, qy = py - by * h, qz = pz - bz * h;
-  return Math.sqrt(qx * qx + qy * qy + qz * qz) - (r1 + (r2 - r1) * h);
-}
-
-// Standing figure, Y up, ~3.4 tall, arms relaxed. Mirrored with |x| so only the right side is described.
-function bodySDF(x, y, z) {
-  const X = Math.abs(x);
-  let d = sdEll(X, y, z, [0, 1.5, .02], [.165, .215, .19]);                     // skull
-  d = smin(d, sdEll(X, y, z, [0, 1.36, .06], [.115, .1, .115]), .07);            // jaw
-  d = smin(d, sdCone(X, y, z, [0, 1.36, -.01], [0, 1.18, 0], .066, .075), .07);  // neck
-  d = smin(d, sdCone(X, y, z, [0, 1.07, -.01], [.31, 1.04, -.01], .075, .085), .1);   // shoulder line / traps
-  d = smin(d, sdEll(X, y, z, [0, .86, 0], [.29, .3, .165]), .1);                 // rib cage
-  d = smin(d, sdEll(X, y, z, [.1, .92, .1], [.11, .085, .06]), .07);             // chest
-  d = smin(d, sdEll(X, y, z, [0, .49, .005], [.225, .27, .145]), .14);           // waist
-  d = smin(d, sdEll(X, y, z, [0, .17, 0], [.27, .19, .165]), .12);              // pelvis
-  d = smin(d, sdEll(X, y, z, [.09, .08, -.09], [.12, .13, .09]), .07);           // glutes
-  d = smin(d, sdEll(X, y, z, [.34, 1.0, -.01], [.085, .1, .08]), .06);           // deltoid
-  d = smin(d, sdCone(X, y, z, [.35, 1.0, -.01], [.45, .62, -.02], .062, .047), .05);   // upper arm
-  d = smin(d, sdCone(X, y, z, [.45, .62, -.02], [.52, .23, .04], .047, .033), .035);   // forearm
-  d = smin(d, sdEll(X, y, z, [.545, .11, .05], [.03, .075, .024]), .025);        // hand
-  d = smin(d, sdCone(X, y, z, [.13, .13, 0], [.135, -.68, .025], .11, .064), .09);     // thigh
-  d = smin(d, sdCone(X, y, z, [.135, -.68, .025], [.125, -1.46, -.01], .058, .033), .05); // shin
-  d = smin(d, sdEll(X, y, z, [.14, -.9, -.035], [.053, .17, .058]), .05);        // calf
-  d = smin(d, sdEll(X, y, z, [.125, -1.56, .06], [.042, .032, .11]), .035);      // foot
-  return d;
-}
-
-// Brain, front = +z: two hemispheres split by the longitudinal fissure, folded cortex, cerebellum and stem.
-function brainSDF(x, y, z) {
-  const X = Math.abs(x);
-  let c = sdEll(X, y, z, [.33, .08, 0], [.4, .52, .8]);                          // hemisphere
-  c = smin(c, sdEll(X, y, z, [.42, -.22, .12], [.26, .24, .46]), .12);           // temporal lobe
-  if (y > -.12) c = Math.max(c, .014 - X);                                       // longitudinal fissure
-  const f = Math.sin(x * 11 + Math.sin(y * 7 + z * 3) * 2) * Math.sin(z * 9 + Math.sin(x * 6) * 2) + .6 * Math.sin(y * 13 + z * 4 + Math.sin(x * 9));
-  c += .03 * Math.exp(-f * f * 16);                                              // sulci carved between gyri
-  let cb = sdEll(X, y, z, [.17, -.42, -.55], [.25, .18, .24]);                   // cerebellum
-  cb += .01 * Math.abs(Math.sin(y * 70 + z * 12));                               // its fine folia
-  const stem = sdCone(X, y, z, [0, -.32, -.25], [0, -.96, -.33], .1, .072);
-  return Math.min(c, smin(cb, stem, .05));
-}
-
-// Uniform samples on the surface: coarse grid → cells that touch the surface → jitter inside them → keep thin band → project.
-function sampleSDF(sdf, lo, hi, cell, n, eps = .006) {
-  const dims = [0, 1, 2].map(a => Math.ceil((hi[a] - lo[a]) / cell)), near = [];
-  for (let i = 0; i < dims[0]; i++) for (let j = 0; j < dims[1]; j++) for (let k = 0; k < dims[2]; k++) {
-    const x = lo[0] + (i + .5) * cell, y = lo[1] + (j + .5) * cell, z = lo[2] + (k + .5) * cell;
-    if (Math.abs(sdf(x, y, z)) < cell * .9) near.push(x - cell / 2, y - cell / 2, z - cell / 2);
-  }
-  const out = new Float32Array(n * 6), cells = near.length / 3, e = 1e-3;
-  for (let s = 0, guard = 0; s < n && guard < n * 400; guard++) {
-    const c = (Math.random() * cells | 0) * 3;
-    let x = near[c] + Math.random() * cell, y = near[c + 1] + Math.random() * cell, z = near[c + 2] + Math.random() * cell;
-    const d = sdf(x, y, z); if (Math.abs(d) > eps) continue;
-    let gx = sdf(x + e, y, z) - sdf(x - e, y, z), gy = sdf(x, y + e, z) - sdf(x, y - e, z), gz = sdf(x, y, z + e) - sdf(x, y, z - e);
-    const gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= gl; gy /= gl; gz /= gl;
-    const o = s++ * 6;
-    out[o] = x - gx * d; out[o + 1] = y - gy * d; out[o + 2] = z - gz * d; out[o + 3] = gx; out[o + 4] = gy; out[o + 5] = gz;
-  }
-  return out;
-}
-// Built off the main thread so the page opens instantly; the shapes appear as soon as each is ready.
-const ANATOMY = { body: [bodySDF, [-.7, -1.65, -.3], [.7, 1.76, .3]], brain: [brainSDF, [-.8, -1.0, -.92], [.8, .66, .92]] };
-function buildAnatomy(kind, n, done) {
-  const src = `const smin=${smin};const sdEll=${sdEll};${sdCone}${bodySDF}${brainSDF}${sampleSDF}
-    const SDF={body:[bodySDF,${JSON.stringify(ANATOMY.body.slice(1))}],brain:[brainSDF,${JSON.stringify(ANATOMY.brain.slice(1))}]};
-    onmessage=e=>{const [f,b]=SDF[e.data.kind];const a=sampleSDF(f,b[0],b[1],.025,e.data.n);postMessage(a,[a.buffer]);};`;
-  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
-  w.onmessage = e => { done(e.data); w.terminate(); URL.revokeObjectURL(url); };
-  w.postMessage({ kind, n });
-}
 
 // Brain from a video (e.g. a rendered brain spinning on black): streaks are placed on the bright pixels and
 // run along the image edges — the folds — so the real anatomy drives the streak field. Kicks send a ring outward.
@@ -698,69 +649,81 @@ precision mediump float; uniform sampler2D uTex; uniform float uA; in vec2 vUv; 
 void main(){ if(any(lessThan(vUv,vec2(0.0)))||any(greaterThan(vUv,vec2(1.0)))) discard;
   float L=dot(texture(uTex,vUv).rgb,vec3(.3,.59,.11)); o=vec4(vec3(0.62,0.28,1.0)*L*1.3, uA); }`;
 
-// HANNIBAL scene: a sculpted bust drawn as horizontal contour slices — thin white lines, one red accent.
-const BUST_LEVELS = 90;
-const BUST_VS = `#version 300 es
+// DETECT: the video with every glitch done in one pass. uEdge is the distance to the person's outline from detect-worker.js.
+const N_FLIPS = 5;
+const DETECT_FS = `#version 300 es
 precision highp float;
-in vec4 aP;                                   // xyz + slice level (0 bottom → 1 top)
-uniform mat4 uMVP; uniform float uScan, uKick, uBass, uHigh, uTime, uRed, uRedL, uCamZ;
-out vec4 vCol;
+uniform sampler2D uTex, uEdge, uWeb; uniform vec2 uCell;
+uniform vec4 uFlip[${N_FLIPS}];                 // boxes shown inverted: centre, half size
+uniform float uTime, uKick, uHat, uInvert, uBass, uSeed, uHasEdge, uCutout, uRing, uRingA, uRed, uDpr;
+uniform float uFold, uFlipX, uAspect, uWedge; uniform vec2 uGrid, uEye, uSpan, uSpin;      // uFold: 0 whole picture, 1 mirrored tiles, 2 kaleidoscope
+in vec2 vUv; out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float lum(vec2 uv){ return dot(texture(uTex,uv).rgb,vec3(.3,.59,.11)); }
+vec2 fold(vec2 p, out float alt){                                                               // place on the screen → place in the picture; alt: 1 in every other part
+  if(uFold<1.5){ vec2 g=p*uGrid, c=floor(g), l=mix(fract(g),1.0-fract(g),mod(c,2.0)); alt=mod(c.x+c.y,2.0); p=uEye+(l-0.5)*uSpan; }
+  else {
+    vec2 q=(p-0.5)*vec2(uAspect,1.0); float a=atan(q.x,-q.y)+uSpin.x+uWedge*0.5;
+    a=mod(a,uWedge)-uWedge*0.5; alt=step(a,0.0); a=abs(a)+uSpin.y; p=uEye+length(q)*vec2(sin(a),-cos(a))*uSpan;
+  }
+  return 1.0-abs(1.0-mod(p,2.0));                                                                // past its edge the picture folds back
+}
 void main(){
-  vec3 p=aP.xyz; float lv=aP.w;
-  p.xz*=1.0+uBass*0.035;
-  vec4 c=uMVP*vec4(p,1.0); gl_Position=c;
-  float scan=exp(-pow((lv-uScan)*10.0,2.0));                                      // band sweeping up after each kick
-  float slice=floor(lv*float(${BUST_LEVELS}));
-  float flick=step(0.94-uHigh*0.3, fract(sin(slice*12.9898+floor(uTime*14.0)*4.1)*43758.5453));   // hats flicker slices
-  float red=uRed*step(abs(slice-uRedL),0.5);                                     // downbeat: one slice (by index) turns red
-  float depth=clamp(1.5-(c.w-uCamZ+1.0)*0.55,0.25,1.0);                          // far side of the bust recedes
-  vec3 col=mix(vec3(0.88,0.88,0.9), vec3(1.0,0.23,0.19), red);
-  vCol=vec4(col, (0.32+scan*0.68+flick*0.3+red*0.7)*depth*(1.0+uKick*0.25));
+  vec2 uv=vUv; float alt=0.0;
+  if(uFold>0.5) uv=fold(uv,alt);
+  else if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0)))){ o=vec4(0.02,0.02,0.02,1.0); return; }
+  uv.x=mix(uv.x,1.0-uv.x,uFlipX); vec2 at=uv;
+  float row=floor(uv.y*(12.0+34.0*hash(vec2(uSeed,1.0))));                                      // kick: bands tear sideways
+  uv.x+=step(1.0-uKick*0.4,hash(vec2(row,uSeed)))*(hash(vec2(row,uSeed+7.0))-0.5)*0.2*uKick;
+  vec2 cell=floor(uv*vec2(13.0,21.0));                                                           // hats: blocks jump, some invert
+  float block=step(1.0-uHat*0.09,hash(cell+uSeed));
+  uv=clamp(uv+block*(vec2(hash(cell+uSeed+1.0),hash(cell+uSeed+2.0))-0.5)*vec2(0.16,0.06),0.0,1.0);
+  float e=uHasEdge>0.5 ? (texture(uEdge,uv).r*255.0-128.0)*0.5 : -99.0;                         // <0 on the person, >0 around
+  float away=uCutout*smoothstep(0.0,5.0,e);                                                      // only with "Show only me"
+  vec2 q=mix(uv,(floor(uv*uCell)+0.5)/uCell,uCutout*step(1.0,e));                               // surroundings drop to coarse pixels
+  float dx=0.0015+uKick*0.013;
+  vec3 col=mix(vec3(lum(q)),vec3(lum(q+vec2(dx,0.0)),lum(q),lum(q-vec2(dx,dx*0.2))),clamp(uKick*1.4,0.0,1.0));   // kick: RGB split
+  col=clamp((col-0.5)*1.2+0.5,0.0,1.0)*mix(1.0,0.3,away);
+  col=mix(col,1.0-col,max(uInvert,block*step(0.75,hash(cell+uSeed+5.0))));
+  vec3 ink=mix(vec3(0.95),vec3(1.0,0.2,0.14),uRed);
+  col+=ink*smoothstep(1.0,0.25,abs(e))*(0.75+uKick*0.4);                                         // outline
+  for(float i=0.0;i<3.0;i++) col+=ink*smoothstep(0.8,0.1,abs(e-uRing*(1.0-i*0.27)))*uRingA*(0.8-i*0.22);   // echoes running outwards
+  for(int i=0;i<${N_FLIPS};i++){ vec2 d=abs(at-uFlip[i].xy); if(d.x<uFlip[i].z&&d.y<uFlip[i].w) col=1.0-col; }
+  if(uFold>0.5){ vec4 web=texture(uWeb,uv); col=mix(col,web.rgb,web.a)*(1.0-alt*0.45*min(uKick,1.0)); }        // the tracking lines; kicks light every other part
+  col*=1.0-0.2*step(2.0,mod(gl_FragCoord.y/uDpr,3.0));                                           // scanlines + rolling bar
+  col+=(0.03+uBass*0.05)*step(fract(vUv.y-uTime*0.16),0.045);
+  o=vec4(col,1.0);
 }`;
 
-// OBJ text → contour segments [x,y,z,level] (normalised: ~3 units tall, centred). Runs in a worker.
-function sliceOBJ(text, levels) {
-  const V = [], I = [];
-  let i = 0;
-  while (i < text.length) {
-    let j = text.indexOf('\n', i); if (j < 0) j = text.length;
-    const c0 = text.charCodeAt(i), c1 = text.charCodeAt(i + 1);
-    if (c0 === 118 && c1 === 32) { const p = text.slice(i + 2, j).trim().split(/\s+/); V.push(+p[0], +p[1], +p[2]); }
-    else if (c0 === 102 && c1 === 32) {
-      const t = text.slice(i + 2, j).trim().split(/\s+/), nv = V.length / 3;
-      const idx = t.map(s => { const k = parseInt(s, 10); return k < 0 ? nv + k : k - 1; });
-      for (let k = 1; k + 1 < idx.length; k++) I.push(idx[0], idx[k], idx[k + 1]);
-    }
-    i = j + 1;
+// HANNIBAL scene: a sculpted bust drawn as horizontal contour slices — thin white lines, one red accent.
+// HANNIBAL: one statue drawn three ways (level lines, depth contours, points), cut into slabs that move on their own.
+const N_SLABS = 18;
+const STATUE_VS = `#version 300 es
+precision highp float;
+in vec4 aPos; in vec4 aNor;                    // aPos.w: place of the cut; aNor.w: height, -1 bottom to 1 top
+uniform mat4 uMVP; uniform float uTime, uHigh, uKick, uScan, uWipe, uKeep, uLaser, uSolid, uDot;
+uniform vec3 uEye, uLight; uniform vec4 uSlab[${N_SLABS}];     // slab: shift, lift, twist, redness
+out vec4 vCol;
+${GLSL_HASH}
+void main(){
+  float h=aNor.w*0.5+0.5; vec4 s=uSlab[int(min(h*float(${N_SLABS}),float(${N_SLABS - 1})))];
+  if(uKeep*(h-uWipe)<0.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); vCol=vec4(0.0); return; }           // the laser leaves one drawing above it, another below
+  vec3 p=aPos.xyz*${MODEL_SCALE.toFixed(1)}, N=normalize(aNor.xyz); float co=cos(s.z), si=sin(s.z); mat2 R=mat2(co,si,-si,co);
+  p.xz=R*p.xz; N.xz=R*N.xz; p.xy+=s.xy;
+  vec3 V=normalize(uEye-p); float nv=dot(N,V);
+  if(uSolid>0.0){
+    if(nv<-0.1){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
+    vec4 c=uMVP*vec4(p-N*0.02-V*0.03,1.0); gl_Position=c; gl_PointSize=uSolid*0.026*(0.35+0.65*max(nv,0.0))/c.w; vCol=vec4(0.0); return;
   }
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (let k = 0; k < V.length; k += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], V[k + a]); hi[a] = Math.max(hi[a], V[k + a]); }
-  const s = 3 / (hi[1] - lo[1]), cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2, cz = (lo[2] + hi[2]) / 2;
-  for (let k = 0; k < V.length; k += 3) { V[k] = (V[k] - cx) * s; V[k + 1] = (V[k + 1] - cy) * s; V[k + 2] = (V[k + 2] - cz) * s; }
-  const y0 = -1.5, dy = 3 / levels, out = [];
-  for (let t = 0; t < I.length; t += 3) {
-    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
-    const ya = V[a + 1], yb = V[b + 1], yc = V[c + 1];
-    const kmin = Math.ceil((Math.min(ya, yb, yc) - y0) / dy - .5), kmax = Math.floor((Math.max(ya, yb, yc) - y0) / dy - .5);
-    for (let k = kmin; k <= kmax; k++) {
-      const y = y0 + (k + .5) * dy, pts = [];
-      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
-        const yp = V[p + 1], yq = V[q + 1];
-        if ((yp - y) * (yq - y) < 0) { const f = (y - yp) / (yq - yp); pts.push(V[p] + (V[q] - V[p]) * f, y, V[p + 2] + (V[q + 2] - V[p + 2]) * f); }
-      }
-      if (pts.length === 6) out.push(pts[0], pts[1], pts[2], (k + .5) / levels, pts[3], pts[4], pts[5], (k + .5) / levels);
-    }
-  }
-  return new Float32Array(out);
-}
-function buildBust(source, done) {          // source: { url } or { text }
-  const src = `${sliceOBJ}
-    onmessage=async e=>{const t=e.data.text||await (await fetch(e.data.url)).text();const a=sliceOBJ(t,${BUST_LEVELS});postMessage(a,[a.buffer]);};`;
-  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
-  w.onmessage = e => { done(e.data); w.terminate(); URL.revokeObjectURL(url); };
-  w.onerror = () => { done(null); w.terminate(); URL.revokeObjectURL(url); };
-  w.postMessage(source);
-}
+  float band=exp(-pow((h-uScan)*9.0,2.0)), hot=exp(-pow((h-uWipe)*30.0,2.0))*uLaser;                // kick wave going up; glow along the laser
+  p+=N*(band*0.05*uKick+hot*0.03);
+  gl_Position=uMVP*vec4(p,1.0); gl_PointSize=uDot*(1.0+hot*2.0);
+  float lit=pow(max(dot(N,uLight),0.0),1.6), rim=pow(1.0-clamp(nv,0.0,1.0),3.0);
+  float id=uDot>0.0 ? float(gl_VertexID) : floor(aPos.w*997.0), flick=step(1.0-0.03-uHigh*0.10,hash(id*0.37+floor(uTime*14.0)));       // hats: single lines or points flash
+  float red=clamp(s.w*2.5+hot*1.5,0.0,1.0);
+  vec3 col=mix(vec3(0.9,0.91,0.95),vec3(1.0,0.09,0.05),red);
+  vCol=vec4(col, smoothstep(-0.02,0.12,nv)*(0.13+lit*1.5+rim*0.6+band*(0.3+0.5*uKick)+flick*0.45+red*0.3+hot));
+}`;
 
 const Particles = (() => {
   const gl = glCanvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
@@ -805,7 +768,7 @@ const Particles = (() => {
   const emptyVao = gl.createVertexArray();
   let cur = 0, angle = 0;
 
-  // shape program (LATTICE / TUBE / PULSAR)
+  // shape program (TUBE / PULSAR)
   const shp = program(SHAPE_VS, RENDER_FS);
   const shapeBuf = gl.createBuffer();
   const shapeVao = gl.createVertexArray(); gl.bindVertexArray(shapeVao); gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuf);
@@ -822,7 +785,6 @@ const Particles = (() => {
     sh.kind = kind; sh.count = data.length / 6; sh.offSize = ri(10, 22);
     tween(sh, 'freq', S.freq[0] + Math.random() * (S.freq[1] - S.freq[0]), (beat.period || .5) * 2, 'expo');
     tween(sh, 'camZ', S.camZ + (Math.random() - .5) * .8, .6, 'elastic');
-    if (kind === 'pyramid') tween(sh, 'rx', (Math.random() - .5) * 1.2, 3, 'linear');
     if (kind === 'cyl') { const side = Math.random() < .2; tween(sh, 'rx', side ? Math.PI / 2 : 0, .25, 'elastic'); }
   }
 
@@ -833,6 +795,8 @@ const Particles = (() => {
   const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); };
   const rotZ = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); };
   const tz = z => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, z, 1]);
+
+  const toModel = (R, v) => [0, 4, 8].map(c => R[c] * v[0] + R[c + 1] * v[1] + R[c + 2] * v[2]);   // inverse of a rotation
 
   const fadePrev = a => {
     gl.viewport(0, 0, glCanvas.width, glCanvas.height);
@@ -890,13 +854,54 @@ const Particles = (() => {
     gl.bindVertexArray(shapeVao); gl.drawArrays(gl.POINTS, 0, sh.count); gl.bindVertexArray(null);
   }
 
+  // LATTICE
+  const pnl = program(PANEL_VS, PANEL_FS), ech = program(ECHO_VS, LINE_FS);
+  const floats = (p, buf, sizes) => {            // interleaved float attributes: [name, size] in order
+    const vao = gl.createVertexArray(), stride = sizes.reduce((s, [, n]) => s + n, 0) * 4; let off = 0;
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    for (const [name, n] of sizes) { const loc = gl.getAttribLocation(p, name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off); off += n * 4; }
+    gl.bindVertexArray(null); return vao;
+  };
+  const py = { buf: gl.createBuffer(), edges: gl.createBuffer(), count: 0, turn: .4, spin: 0, z: 4.7, tilt: .2, burstT: -9, burst: 0, kickT: -9, face: 0, echoes: [], bars: 0 };
+  py.vao = floats(pnl.p, py.buf, [['aPos', 3], ['aMid', 3], ['aNor', 3], ['aId', 4]]); py.edgeVao = floats(ech.p, py.edges, [['aPos', 3]]);
+  { const { half: w, tall } = PYRAMID, y = -tall / 2, c = [[-w, y, w], [w, y, w], [w, y, -w], [-w, y, -w]];
+    gl.bindBuffer(gl.ARRAY_BUFFER, py.edges); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(c.flatMap((p, i) => [...p, ...c[(i + 1) % 4], ...p, 0, tall / 2, 0])), gl.STATIC_DRAW); }
+  function newPanels() { const data = genPyramid(ri(7, 14)); gl.bindBuffer(gl.ARRAY_BUFFER, py.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); py.count = data.length / 13; }
+  function drawPyramid(S, A) {
+    if (!py.count) newPanels();
+    fadePrev(S.trail);
+    py.spin += A.dt * (.10 + A.mid * .35);
+    const z = py.z - A.pulse * .22, R = mul(rotX(py.tilt), rotY(py.turn + py.spin)), mvp = mul(persp(.8, W / H, .1, 40), mul(tz(-z), mul(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, .16, 0, 1]), R)));
+    const [ca, cb] = cols(S), t = A.now - py.burstT, one = Math.max(.35, beat.period || .5);
+    gl.useProgram(ech.p); gl.uniformMatrix4fv(ech.u.uMVP, false, mvp); gl.uniform3fv(ech.u.uColB, cb);
+    gl.uniform2fv(ech.u['uEcho[0]'], [0, 1, 2, 3].flatMap(i => { const age = (A.now - (py.echoes[i] ?? -9)) / (one * 2.4); return age < 1 ? [age, .8] : [1, 0]; }));
+    gl.bindVertexArray(py.edgeVao); gl.drawArraysInstanced(gl.LINES, 0, 16, 4);
+    gl.useProgram(pnl.p); const u = pnl.u;
+    gl.uniformMatrix4fv(u.uMVP, false, mvp); gl.uniform3fv(u.uEye, toModel(R, [0, -.16, z])); gl.uniform3fv(u.uColA, ca); gl.uniform3fv(u.uColB, cb);
+    gl.uniform1f(u.uTime, A.now); gl.uniform1f(u.uKick, Math.min(1.5, A.pulse * 1.4)); gl.uniform1f(u.uWave, (A.now - py.kickT) / one * 1.5 - .1);      // base → tip in two thirds of a beat
+    gl.uniform1f(u.uBurst, py.burst * (1 - Math.exp(-t * 28)) * Math.exp(-t * 2.6 / one)); gl.uniform1f(u.uBass, Math.min(1.5, A.bass));
+    gl.uniform1f(u.uHat, Math.min(1.5, A.high * .25 + A.highHit)); gl.uniform1f(u.uClap, Math.min(1.2, A.midHit)); gl.uniform1f(u.uFace, py.face); gl.uniform1f(u.uGlow, 1 + A.pulse + A.bass * .5);
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(py.vao);
+    for (const mirror of [1, 0]) { gl.uniform1f(u.uMirror, mirror); gl.drawArrays(gl.TRIANGLES, 0, py.count); }                                    // the wet floor, then the pyramid
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindVertexArray(null);
+  }
+  function pyramidBeat(down) {
+    const hit = Math.min(1.5, k / 1.5), b = beat.period || .5; py.kickT = clock(); py.face = Math.random() * 4 | 0;
+    py.echoes = [clock(), ...py.echoes].slice(0, 4);
+    if (!down) return;
+    py.burstT = clock(); py.burst = hit * (.35 + Math.random() * .65);
+    if (++py.bars % 4 === 0) newPanels();                                       // every 4 bars another panel size, hidden by the burst
+    tween(py, 'turn', py.turn + (Math.random() < .5 ? -1 : 1) * Math.PI / 4 * ri(1, 3), b * 2, 'expo');
+    tween(py, 'tilt', .08 + Math.random() * .34, b * 3, 'expo'); tween(py, 'z', Math.random() < .3 ? 3.5 : 4.4 + Math.random() * .7, b * 2, 'expo');
+  }
+
   // Beat palettes (scenes flagged beatColor): every beat picks a random hue pair and crossfades to it in ~0.12 s.
   const hsl = (h, s, l) => { h = ((h % 360) + 360) % 360 / 360; const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
   const pal = { from: null, to: null, t0: 0 };
   function newPalette(S) {
     const h = Math.random() * 360, h2 = h + (Math.random() < .5 ? 1 : -1) * (25 + Math.random() * 45);
     // shapes: light tint at rest, saturated colour where points fly; flow: two saturated neighbours
-    const p = S.type === 'shape' ? [hsl(h, .5, .82), hsl(h2, 1, .55)] : [hsl(h, 1, .5), hsl(h2, 1, .55)];
+    const p = S.type ? [hsl(h, .5, .82), hsl(h2, 1, .55)] : [hsl(h, 1, .5), hsl(h2, 1, .55)];
     pal.from = pal.to ? cols(S) : p; pal.to = p; pal.t0 = clock();
   }
   function cols(S) {
@@ -905,17 +910,15 @@ const Particles = (() => {
     return [mix(pal.from[0], pal.to[0]), mix(pal.from[1], pal.to[1])];
   }
 
-  // line scenes (FIBER, SIGNAL)
-
-  // loaded models: one instanced line per surface sample
-
-  // brain video source (when loaded it takes over SIGNAL from the 3D brain)
+  // SIGNAL can show a video of a brain instead of the 3D one (settings.brainVideo)
   const vst = program(VIDSTREAK_VS, LINE_FS), vtint = program(VIDTINT_VS, VIDTINT_FS);
   const brainVid = Object.assign(document.createElement('video'), { loop: true, muted: true, playsInline: true });
-  const vidTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, vidTex);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  function setBrainVideo(src) { brainVid.src = src; brainVid.play().catch(() => {}); }
+  const texture = () => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  };
+  const vidTex = texture();
   function drawBrainVideo(S, A) {
     const v = brainVid, va = v.videoWidth / v.videoHeight, sa = W / H, zoom = 1.35;
     const scale = sa > va ? [va / sa * zoom, zoom] : [zoom, sa / va * zoom];       // fit, then zoom on the brain
@@ -931,101 +934,227 @@ const Particles = (() => {
     gl.drawArrays(gl.LINES, 0, N_STREAKS * 2); gl.bindVertexArray(null);
   }
 
-  // HANNIBAL: contour slices of a bust
-  const bst = program(BUST_VS, LINE_FS);
-  const bust = { buf: gl.createBuffer(), vao: gl.createVertexArray(), count: 0, scanT: -9, red: 0, redL: 0, tilt: .12 };
-  gl.bindVertexArray(bust.vao); gl.bindBuffer(gl.ARRAY_BUFFER, bust.buf);
-  { const loc = gl.getAttribLocation(bst.p, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0); }
-  gl.bindVertexArray(null);
-  function setBust(data) { gl.bindBuffer(gl.ARRAY_BUFFER, bust.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); bust.count = data.length / 4; }
-  function drawBust(S, A) {
-    fadePrev(S.trail);
-    if (!bust.count) return;
-    if (A.pulse > .9 * A.k && A.now - bust.scanT > .2) bust.scanT = A.now;
-    bust.red *= Math.pow(.05, A.dt);
-    angle += A.dt * (0.09 + A.mid * 0.25);
-    const camZ = 4.6 - A.pulse * .2;
-    const mvp = mul(persp(0.75, W / H, 0.05, 100), mul(tz(-camZ), mul(rotX(bust.tilt), rotY(angle))));
-    gl.disable(gl.BLEND); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(bst.p); const u = bst.u;
-    gl.uniformMatrix4fv(u.uMVP, false, mvp);
-    gl.uniform1f(u.uScan, (A.now - bust.scanT) / Math.max(.3, beat.period || .5));   // bottom → top within one beat
-    gl.uniform1f(u.uKick, A.pulse); gl.uniform1f(u.uBass, A.bass); gl.uniform1f(u.uHigh, A.high + A.highHit);
-    gl.uniform1f(u.uTime, A.now); gl.uniform1f(u.uRed, bust.red); gl.uniform1f(u.uRedL, bust.redL); gl.uniform1f(u.uCamZ, camZ);
-    gl.bindVertexArray(bust.vao); gl.drawArrays(gl.LINES, 0, bust.count); gl.bindVertexArray(null);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-  }
-  function bustBeat(down) {
-    if (!down) return;
-    bust.red = 1; bust.redL = Math.floor(BUST_LEVELS * (.15 + Math.random() * .75));   // a slice index in the torso / head band
-    if (Math.random() < .5) tween(bust, 'tilt', -.05 + Math.random() * .35, (beat.period || .5) * 4, 'expo');
-  }
-  const mdl = program(MODEL_VS, LINE_FS);
-  const models = {};
-  function setModel(kind, data) {
-    const m = models[kind] || (models[kind] = { buf: gl.createBuffer(), vao: gl.createVertexArray(), count: 0 });
-    gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    for (const [name, off] of [['aPos', 0], ['aNor', 12]]) {
-      const loc = gl.getAttribLocation(mdl.p, name);
-      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 24, off); gl.vertexAttribDivisor(loc, 1);
+  // HANNIBAL. The slabs hang on springs: kicks knock them, the "1" pulls them all apart, claps shoot one out.
+  const stt = program(STATUE_VS, LINE_FS);
+  const recordVao = (p, buf, names, perInstance) => {                                      // names: attribute → [size, type, offset] in the 16-byte record
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    for (const name in names) {
+      const [size, type, off] = names[name], loc = gl.getAttribLocation(p, name);
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, true, MODEL_STRIDE, off); if (perInstance) gl.vertexAttribDivisor(loc, 1);
     }
-    gl.bindVertexArray(null);
-    m.count = data.length / 6;
+    gl.bindVertexArray(null); return vao;
+  };
+  const upload = (buf, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return data.byteLength / MODEL_STRIDE; };
+  const STATUE_AT = { aPos: [4, gl.SHORT, 0], aNor: [4, gl.BYTE, 8] };
+  let views = [];                               // the three drawings: { vao, count, mode }
+  const st = { view: 0, last: 0, wipe: 9, bars: 0, scanT: -9, clap: 0, ang: 0, sway: 0, tilt: .08, z: 3.5, y: 0, light: -.8, gap: 0, gapV: 0,
+    slabs: Array.from({ length: N_SLABS }, () => ({ x: 0, vx: 0, r: 0, vr: 0, red: 0 })), out: new Float32Array(N_SLABS * 4) };
+  function setStatue(data, cuts) {
+    for (const v of views) { gl.deleteBuffer(v.buf); gl.deleteVertexArray(v.vao); }
+    views = [...cuts, data].map((d, i) => { const buf = gl.createBuffer(), count = upload(buf, d); return { buf, count, vao: recordVao(stt.p, buf, STATUE_AT), mode: i < 2 ? gl.LINES : gl.POINTS }; });
   }
-  function drawModel(m, mvp, o) {
+  function moveSlabs(A) {
+    const dt = Math.min(A.dt, .033);
+    st.gapV += (-46 * st.gap - 7 * st.gapV) * dt; st.gap += st.gapV * dt;
+    if (A.midHit > .8 && A.now - st.clap > .25) {                                          // clap: one slab shoots out, red
+      st.clap = A.now; const s = st.slabs[2 + Math.random() * (N_SLABS - 4) | 0]; s.vx += (Math.random() < .5 ? -1 : 1) * 5 * Math.min(1.5, A.k); s.red = 1;
+    }
+    st.slabs.forEach((s, i) => {
+      s.vx += (-95 * s.x - 7 * s.vx) * dt; s.x += s.vx * dt; s.vr += (-70 * s.r - 6 * s.vr) * dt; s.r += s.vr * dt; s.red *= Math.pow(.03, dt);
+      st.out.set([s.x, (i - (N_SLABS - 1) / 2) / N_SLABS * (Math.max(0, st.gap) + A.bass * .05), s.r, s.red], i * 4);
+    });
+  }
+  function drawStatue(S, A) {
+    fadePrev(S.trail);
+    if (!views.length) return;
+    moveSlabs(A);
+    st.sway += A.dt * (.35 + A.mid * .5); st.wipe += A.dt / Math.max(.6, (beat.period || .5) * 3);      // a redraw takes three beats
+    const z = st.z - A.pulse * .1, R = mul(rotX(st.tilt), rotY(st.ang + Math.sin(st.sway) * .3)), eye = toModel(R, [0, st.y, z]);
+    const down = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -st.y, 0, 1]), mvp = mul(persp(FOV, W / H, .3, 20), mul(tz(-z), mul(down, R)));
+    const wiping = st.wipe < 1, wipe = -.06 + 1.12 * st.wipe, light = [Math.sin(st.light) * .85, .45, Math.cos(st.light) * .6 + .1], l = Math.hypot(...light);
+    gl.useProgram(stt.p); const u = stt.u;
+    gl.uniformMatrix4fv(u.uMVP, false, mvp); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uLight, toModel(R, light.map(v => v / l))); gl.uniform4fv(u['uSlab[0]'], st.out);
+    gl.uniform1f(u.uTime, A.now); gl.uniform1f(u.uHigh, Math.min(1.5, A.high * .5 + A.highHit)); gl.uniform1f(u.uKick, Math.min(1.5, A.pulse));
+    gl.uniform1f(u.uScan, (A.now - st.scanT) / Math.max(.3, beat.period || .5) * 1.3 - .15);           // bottom → top within one beat
+    gl.uniform1f(u.uWipe, wipe); gl.uniform1f(u.uLaser, wiping ? 1 : 0);
+    const pass = (v, keep, solid) => {
+      gl.uniform1f(u.uKeep, keep); gl.uniform1f(u.uSolid, solid); gl.uniform1f(u.uDot, v.mode === gl.POINTS ? 1.5 * DPR : 0);
+      gl.bindVertexArray(v.vao); gl.drawArrays(v.mode, 0, v.count);
+    };
+    gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
+    pass(views[2], 0, glCanvas.height / (2 * Math.tan(FOV / 2)));                                        // the statue hides what is behind it
+    gl.colorMask(true, true, true, true); gl.depthMask(false);
+    pass(views[st.view], wiping ? -1 : 0, 0); if (wiping) pass(views[st.last], 1, 0);
+    gl.depthMask(true); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null);
+    const at = v => { const y = (v - .5) * 2.4; return (1 - (mvp[5] * y + mvp[13]) / (mvp[7] * y + mvp[15])) / 2 * H; };   // height on the statue → screen
+    st.laser = wiping ? { y: at(wipe), done: st.wipe, name: ['LEVEL', 'DEPTH', 'CLOUD'][st.view] } : null;
+  }
+  function statueBeat(down) {
+    const hit = Math.min(1.6, k / 1.5), b = beat.period || .5, side = Math.random() < .5 ? -1 : 1, mid = Math.random() * N_SLABS, wide = 1 + Math.random() * 3;
+    st.scanT = clock();
+    st.slabs.forEach((s, i) => { const near = Math.exp(-(((i - mid) / wide) ** 2)); s.vx += side * near * 3.2 * hit; s.vr += side * near * 5 * hit; });
+    if (!down) return;
+    st.gapV += 5 * hit; st.slabs.forEach((s, i) => { s.vr += (i % 2 ? 1 : -1) * 2.6 * hit; });
+    st.bars++;
+    if (st.bars % 4 === 0) { st.last = st.view; st.view = (st.view + 1) % 3; st.wipe = 0; }              // every 4 bars a laser redraws him another way
+    tween(st, 'light', (st.light > 0 ? -1 : 1) * (.5 + Math.random() * .9), b * 1.5, 'expo');
+    tween(st, 'ang', (Math.random() - .5) * 1.9, b * 2, 'expo'); tween(st, 'tilt', -.08 + Math.random() * .26, b * 2, 'expo');
+    const close = st.bars % 4 === 2; tween(st, 'z', close ? 2.3 : 3.5, b * 2, 'expo'); tween(st, 'y', close ? .45 : 0, b * 2, 'expo');       // one bar in four on the face
+  }
+  // DETECT: video + person outline → glitch pass
+  // The last few pictures are kept: tracking takes ~0.1 s, so the picture is shown that much later and the outline fits the body.
+  const dtc = program(VIDTINT_VS, DETECT_FS), dEdge = texture(), dWeb = texture();
+  const shots = Array.from({ length: 7 }, () => ({ tex: texture(), t: -9 })); let shot = 0, shown = shots[0];
+  function drawDetect(S, A) {
+    const f = Detect.frame(A);
+    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    if (!f) return clear();
+    gl.disable(gl.BLEND);
+    gl.useProgram(dtc.p); const u = dtc.u;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dEdge);
+    if (f.newEdge) {
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, f.newEdge.w, f.newEdge.h, 0, gl.RED, gl.UNSIGNED_BYTE, f.newEdge.data);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    if (f.newPicture) {
+      const room = Math.max(1, Math.min(shots.length, 9e7 / (f.video.videoWidth * f.video.videoHeight * 4) | 0));   // at most ~90 MB: a 4K video keeps two
+      shot = (shot + 1) % room; shots[shot].t = A.now; gl.bindTexture(gl.TEXTURE_2D, shots[shot].tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, f.video);
+    }
+    if (!f.frozen) {
+      const old = shots.filter(s => s.t > A.now - 1), due = old.filter(s => s.t <= A.now - f.lag);
+      if (old.length) shown = due.length ? due.reduce((a, b) => a.t > b.t ? a : b) : old.reduce((a, b) => a.t < b.t ? a : b);
+    }
+    const v = f.view;
+    if (v.n > 1) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dWeb); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, Detect.web.canvas); gl.activeTexture(gl.TEXTURE0); }
+    gl.bindTexture(gl.TEXTURE_2D, shown.tex);
+    gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uEdge, 1); gl.uniform1i(u.uWeb, 2);
+    gl.uniform1f(u.uFold, v.n < 2 ? 0 : v.kaleido ? 2 : 1); gl.uniform1f(u.uFlipX, f.rect.flip ? 1 : 0); gl.uniform1f(u.uAspect, W / H);
+    if (v.n > 1) { gl.uniform2fv(u.uGrid, v.grid); gl.uniform2fv(u.uEye, v.eye); gl.uniform2fv(u.uSpan, v.span); gl.uniform2fv(u.uSpin, v.spin); gl.uniform1f(u.uWedge, v.wedge); }
+    if (v.n > 1) gl.uniform2f(u.uScale, 1, 1); else gl.uniform2f(u.uScale, f.rect.w / W, f.rect.h / H); gl.uniform2f(u.uCell, 96, Math.round(96 * f.rect.h / f.rect.w));
+    gl.uniform1f(u.uTime, A.now); gl.uniform1f(u.uKick, Math.min(1.5, Math.max(A.pulse, v.shock))); gl.uniform1f(u.uHat, A.highHit); gl.uniform1f(u.uBass, A.bass);
+    gl.uniform1f(u.uInvert, A.down > .45 ? Math.min(1, A.down) * .85 : 0); gl.uniform1f(u.uSeed, f.seed);
+    gl.uniform1f(u.uHasEdge, f.hasEdge ? 1 : 0); gl.uniform1f(u.uCutout, settings.cutout ? 1 : 0); gl.uniform1f(u.uRing, f.ring); gl.uniform1f(u.uRingA, f.ringA); gl.uniform1f(u.uRed, f.red);
+    gl.uniform1f(u.uDpr, DPR); gl.uniform4fv(u['uFlip[0]'], f.flips);
+    gl.bindVertexArray(emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+    drawObject(A);
+  }
+
+  const mdl = program(MODEL_VS, MODEL_FS);
+  const FIBRE_AT = { aPos: [4, gl.SHORT, 0], aNor: [3, gl.BYTE, 8], aTan: [3, gl.BYTE, 12] };
+  const models = {};
+  function setModel(kind, data, cuts) {          // data, cuts: ArrayBuffers of 16-byte records
+    const m = models[kind] ||= { buf: gl.createBuffer(), next: 0, pulses: Array.from({ length: N_PULSES }, () => ({ at: [0, 0, 0], t: -9, red: 0 })) };
+    m.count = upload(m.buf, data); m.vao ||= recordVao(mdl.p, m.buf, FIBRE_AT, true); m.i16 = new Int16Array(data); m.i8 = new Int8Array(data);
+    const [wide, tall, deep] = [0, 1, 2].map(a => { let lo = 0, hi = 0; for (let i = 0; i < Math.min(m.count, 4000); i++) { const v = m.i16[i * MODEL_STRIDE / 2 + a]; lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo; });
+    m.flat = deep < Math.max(wide, tall) * .3;                                                                 // a logo or a sign: only its front is worth showing
+    if (cuts?.length) setStatue(data, cuts);
+  }
+  const fibrePos = (m, i) => [0, 1, 2].map(a => m.i16[i * MODEL_STRIDE / 2 + a] / 32767 * MODEL_SCALE);
+  const fibreNor = (m, i) => [0, 1, 2].map(a => m.i8[i * MODEL_STRIDE + 8 + a] / 127);
+  function firePulse(m, red) {                   // a ring that spreads over the surface from a random spot facing the viewer
+    let i = 0; for (let tries = 0; tries < 12; tries++) { i = Math.random() * m.count | 0; if (m.eye && dot3(fibreNor(m, i), m.eye) > 1) break; }
+    m.pulses[m.next++ % N_PULSES] = { at: fibrePos(m, i), t: clock(), red: red ? 1 : 0 };
+  }
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const LIGHT = [-.48, .62, .62], FOV = .85;
+  function drawModel(m, R, camZ, A, o) {
+    m.eye = toModel(R, [0, 0, camZ]);
+    m.mvp = mul(persp(FOV, W / H, 0.5, 20), mul(tz(-camZ), R)); if (o.at) m.mvp = mul(o.at, m.mvp);
     gl.useProgram(mdl.p); const u = mdl.u;
-    gl.uniformMatrix4fv(u.uMVP, false, mvp);
-    for (const k of ['uTime', 'uFur', 'uRuffle', 'uLen', 'uGain', 'uSpark', 'uWaveR', 'uWave', 'uBreath', 'uLit']) gl.uniform1f(u[k], o[k] || 0);
-    gl.uniform3fv(u.uCol, o.uCol);
-    const L = [-.45, .75, .5], l = Math.hypot(...L); gl.uniform3f(u.uLight, L[0] / l, L[1] / l, L[2] / l);
-    gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.LINES, 0, 2, m.count); gl.bindVertexArray(null);
+    gl.uniformMatrix4fv(u.uMVP, false, m.mvp); gl.uniform3fv(u.uEye, m.eye); gl.uniform3fv(u.uLight, toModel(R, LIGHT));
+    gl.uniform3fv(u.uCol, o.uCol); gl.uniform3fv(u.uRimCol, o.uRimCol);
+    for (const k of ['uTime', 'uFur', 'uRuffle', 'uLen', 'uGain', 'uSpark', 'uBreath', 'uRim', 'uFold', 'uPulseGlow']) gl.uniform1f(u[k], o[k]);
+    const age = m.pulses.map(p => A.now - p.t);
+    gl.uniform4fv(u['uPulse[0]'], m.pulses.flatMap((p, i) => [...p.at, age[i] * o.pulseSpeed]));
+    gl.uniform2fv(u['uPulseA[0]'], m.pulses.flatMap((p, i) => [Math.pow(.12, age[i]) * o.pulseGain, p.red]));
+    gl.bindVertexArray(m.vao);
+    const { scale = 1, share = 1, black = false, tear = [0, 0, 0] } = o; gl.uniform3fv(u.uTear, tear);
+    gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(black, black, black, black); if (black) gl.disable(gl.BLEND);     // the body hides what is behind it
+    gl.uniform1f(u.uSolid, scale * glCanvas.height / (2 * Math.tan(FOV / 2))); gl.drawArraysInstanced(gl.POINTS, 0, 1, m.count);
+    gl.colorMask(true, true, true, true); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.uniform1f(u.uSolid, 0); gl.drawArraysInstanced(gl.LINES, 0, 2, m.count * share | 0);
+    gl.depthMask(true); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null);
   }
-  const fb = { time: 0, tilt: .08 };
-  const sg = { time: 0, waveT: -10, waveA: 0 };
+  const fb = { time: 0, tilt: .04 };
+  const sg = { time: 0, waveT: -10, waveA: 0 }, ob = { time: 0 };
   function drawFiber(S, A) {
     fadePrev(S.trail);
+    if (!models.body) return;
     fb.time += A.dt * (0.3 + A.bass * 1.4);
-    angle += A.dt * (0.12 + A.mid * 0.3);
-    const mvp = mul(persp(0.85, W / H, 0.05, 100), mul(tz(-4.4 + A.pulse * 0.35), mul(rotX(fb.tilt), rotY(angle))));
-    if (models.body) drawModel(models.body, mvp, { uTime: fb.time, uLit: 1, uCol: [.86, .86, .94],
-      uBreath: A.bass * .04 + A.pulse * .03, uFur: Math.min(.9, .1 + A.bass * .25 + A.pulse * .35), uLen: .05 + A.bass * .03 + A.pulse * .05,
-      uRuffle: .3 + A.mid + A.midHit, uGain: 1 + A.pulse * .3, uSpark: A.high * .5 + A.highHit });
+    angle += A.dt * (0.14 + A.mid * 0.3);
+    drawModel(models.body, mul(rotX(fb.tilt), rotY(angle)), 4.95 - A.pulse * .22, A, { uTime: fb.time, uCol: [.62, .64, .74], uRimCol: [.92, .94, 1],
+      uRim: 1.25 + A.bass * .3, uFold: 1, uPulseGlow: 1, uBreath: A.bass * .012 + A.pulse * .008, uFur: Math.min(.85, .04 + A.bass * .14 + A.pulse * .34),
+      uLen: .035 + A.bass * .02 + A.pulse * .05, uRuffle: .15 + A.mid * .5 + A.midHit * .6, uGain: 1 + A.pulse * .25, uSpark: A.high * .4 + A.highHit,
+      pulseSpeed: 2.6, pulseGain: Math.min(1.5, A.k) * .45 });
   }
   function drawSignal(S, A) {
     fadePrev(S.trail);
-    sg.time += A.dt * (0.6 + A.bass * 1.8);
-    if (A.pulse > 0.9 * A.k && A.now - sg.waveT > 0.2) { sg.waveT = A.now; sg.waveA = 1; }   // neural pulse on each kick
     sg.waveA *= Math.pow(0.15, A.dt);
-    if (brainVid.readyState >= 2 && brainVid.videoWidth) return drawBrainVideo(S, A);
-    angle += A.dt * (0.1 + A.mid * 0.3);
-    const mvp = mul(persp(0.85, W / H, 0.05, 100), mul(tz(-3.4 + A.pulse * 0.25), mul(rotX(0.22), rotY(angle))));
-    if (models.brain) drawModel(models.brain, mvp, { uTime: sg.time, uLit: .55, uCol: [.62, .28, 1],
-      uWave: sg.waveA * Math.min(1.5, A.k) * .45, uWaveR: (A.now - sg.waveT) * 2.2, uBreath: A.bass * .03,
-      uFur: .06 + A.bass * .12, uLen: .03 + A.bass * .025, uRuffle: .15 + A.mid * .5 + A.midHit,
-      uGain: 1 + A.pulse * .25 + A.bass * .2, uSpark: A.high * .5 + A.highHit });
+    if (settings.brainVideo && brainVid.readyState >= 2 && brainVid.videoWidth) return drawBrainVideo(S, A);
+    if (!models.brain) return;
+    sg.time += A.dt * (0.6 + A.bass * 1.8);
+    angle += A.dt * (0.12 + A.mid * 0.3);
+    drawModel(models.brain, mul(rotX(.16), rotY(angle)), 3.55 - A.pulse * .18, A, { uTime: sg.time, uCol: [.62, .26, 1.15], uRimCol: [.74, .5, 1],
+      uRim: .85 + A.bass * .4, uFold: 1, uPulseGlow: 3, uBreath: A.bass * .01, uFur: .03 + A.bass * .06, uLen: .034 + A.bass * .016, uRuffle: .05 + A.mid * .25 + A.midHit * .4,
+      uGain: 1 + A.pulse * .25 + A.bass * .2, uSpark: A.high * .5 + A.highHit, pulseSpeed: 2.1, pulseGain: Math.min(1.5, A.k) * .9 });
+  }
+  // 3D object standing in the DETECT picture: black, so it covers what is behind it, with glowing fibres.
+  const shownObject = () => settings.object && models[settings.objectKind];
+  function drawObject(A) {
+    const m = shownObject(); if (!m) return;
+    const g = Detect.grip(A, m.flat), scale = g.size / (H * .746), tear = Math.max(0, A.pulse - .55) * .16 + A.midHit * .05;          // at full scale a model is .746 of the screen tall
+    ob.time += A.dt * (.6 + A.bass * 1.6);
+    const [ty, tx] = settings.objectTurned;
+    drawModel(m, [rotZ(g.roll), rotX(g.pitch), rotY(g.yaw), rotX(tx), rotY(ty)].reduce(mul), 3.55, A, { uTime: ob.time, uCol: [.8, .82, .9], uRimCol: [.95, .97, 1],
+      uRim: 1.1 + A.bass * .4, uFold: 1, uPulseGlow: 2, uBreath: A.bass * .02 + A.pulse * .03, uFur: Math.min(.6, .02 + A.bass * .06 + A.pulse * .28),
+      uLen: (.036 + A.bass * .014 + A.pulse * .035) / Math.sqrt(Math.max(.2, scale)), uRuffle: .1 + A.mid * .4 + A.midHit * .5, uGain: 1.15 + A.pulse * .3, uSpark: A.high * .4 + A.highHit,
+      pulseSpeed: 2.4, pulseGain: Math.min(1.5, A.k) * .7, scale, share: Math.min(1, .06 + scale * scale * 1.3), black: true, tear: [tear, 9, g.seed],      // a small object needs fewer fibres
+      at: new Float32Array([scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 1, 0, g.x / W * 2 - 1, 1 - g.y / H * 2, 0, 1]) });
+  }
+  // A spot on the 3D brain for the tracking boxes: screen position, or null once it has turned away.
+  function trackBrain(i) {
+    const m = models.brain; if (!m?.mvp) return null;
+    const p = fibrePos(m, i), n = fibreNor(m, i), view = m.eye.map((e, a) => e - p[a]);
+    if (dot3(n, view) < .25 * Math.hypot(...view)) return null;
+    const c = [0, 1, 3].map(r => m.mvp[r] * p[0] + m.mvp[4 + r] * p[1] + m.mvp[8 + r] * p[2] + m.mvp[12 + r]);
+    return { x: (c[0] / c[2] + 1) / 2 * W, y: (1 - c[1] / c[2]) / 2 * H };
   }
   // FIBER beat choreography: on some downbeats the camera tilts to a new angle
+  function signalBeat(down) {
+    sg.waveT = clock(); sg.waveA = 1;
+    if (models.brain) firePulse(models.brain, down);
+  }
   function fiberBeat(down) {
+    if (models.body) firePulse(models.body, down);
     if (!down || Math.random() > .6) return;
     tween(fb, 'tilt', -.05 + Math.random() * .3, (beat.period || .5) * 4, 'expo');
   }
+  const clear = () => { gl.viewport(0, 0, glCanvas.width, glCanvas.height); gl.clearColor(0.02, 0.02, 0.02, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
   return {
-    gl, setModel, setBrainVideo, setBust, hasBust: () => bust.count > 0,
-    clear() { gl.viewport(0, 0, glCanvas.width, glCanvas.height); gl.clearColor(0.02, 0.02, 0.02, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
+    gl, setModel, has: kind => !!models[kind], shownObject, laser: () => st.laser, clear, brainVid,
+    randomBrainSpot: () => Math.random() * (models.brain?.count || 0) | 0, trackBrain,
     draw(S, A) {
       runTweens(A.now);
       if (S.type === 'shape') drawShape(S, A);
+      else if (S.type === 'pyramid') drawPyramid(S, A);
       else if (S.type === 'fiber') drawFiber(S, A);
       else if (S.type === 'signal') drawSignal(S, A);
-      else if (S.type === 'bust') drawBust(S, A);
+      else if (S.type === 'bust') drawStatue(S, A);
+      else if (S.type === 'detect') drawDetect(S, A);
       else drawFlow(S, A);
     },
     // Beat choreography for the shape scenes (after the reference's onBPMBeat): sometimes swing, sometimes rebuild.
     onBeat(down) {
       const S = SCENES[settings.scene];
       if (S.beatColor) newPalette(S);
+      if (S.type === 'pyramid') return pyramidBeat(down);
       if (S.type === 'fiber') return fiberBeat(down);
-      if (S.type === 'bust') return bustBeat(down);
+      if (S.type === 'signal') return signalBeat(down);
+      if (S.type === 'bust') return statueBeat(down);
+      if (S.type === 'detect') { const m = shownObject(); if (m) firePulse(m, down); return; }
       if (S.type !== 'shape' || !sh.kind) return;
       const b = beat.period || .5;
       if (Math.random() < (down ? .5 : .3)) tween(sh, 'rz', Math.random() * Math.PI, Math.random() < .7 ? 15 : b, 'elastic');
@@ -1085,9 +1214,11 @@ const Nodes = {
       const off = (s - (n - 1) / 2) / n, wob = Math.sin(t * 1.3 + seed * 1.7 + s * 0.9);
       const k1 = len * (off * bend * 2 + wob * 0.12 * (1 + A.mid)), k2 = len * (off * bend - wob * 0.08);
       ctx.strokeStyle = `rgba(${RED},${alpha})`;
-      ctx.beginPath(); ctx.moveTo(x0, y0);
-      ctx.bezierCurveTo(x0 + dx * .3 + px * k1, y0 + dy * .3 + py * k1, x0 + dx * .7 + px * k2, y0 + dy * .7 + py * k2, x1, y1);
-      ctx.stroke();
+      for (let i = 1, lx = x0, ly = y0; i <= 14; i++) {           // a cubic curve in 14 straight pieces
+        const v = i / 14, a = 3 * v * (1 - v) ** 2, b = 3 * v * v * (1 - v), along = a * .3 + b * .7 + v ** 3, side = a * k1 + b * k2;
+        const x = x0 + dx * along + px * side, y = y0 + dy * along + py * side;
+        line(lx, ly, x, y); lx = x; ly = y;
+      }
     };
     ctx.lineWidth = 0.85 + A.bass * 0.6;
     const aHub = Math.min(.95, .42 + A.pulse * .35), aChord = Math.min(.75, .22 + A.pulse * .25);
@@ -1130,8 +1261,8 @@ const Nodes = {
 
 /* ---------- SIGNAL overlay: tracking boxes with number labels, wired to a base box ---------- */
 const DataBoxes = {
-  boxes: [], lastCount: null,
-  rnd() { return { x: .33 + Math.random() * .34, y: .22 + Math.random() * .42, w: 30 + Math.random() * 60, label: String(1000 + (Math.random() * 9000 | 0)) }; },
+  boxes: [], lastCount: null,                 // on the 3D brain each box sticks to a spot on the surface; over a video they float
+  rnd() { return { spot: Particles?.randomBrainSpot(), x: .33 + Math.random() * .34, y: .22 + Math.random() * .42, w: 30 + Math.random() * 60, label: String(1000 + (Math.random() * 9000 | 0)) }; },
   draw(A) {
     if (!this.boxes.length) this.boxes = Array.from({ length: 4 }, () => this.rnd());
     if (beat.count !== this.lastCount) {
@@ -1143,6 +1274,12 @@ const DataBoxes = {
     ctx.strokeStyle = `rgba(${FG},${.45 + A.pulse * .3})`;
     ctx.strokeRect(base.x + .5, base.y + .5, base.w, base.h);
     for (const b of this.boxes) {
+      if (!settings.brainVideo) {
+        let at = Particles?.trackBrain(b.spot);
+        for (let tries = 0; !at && tries < 6; tries++) { b.spot = Particles?.randomBrainSpot(); at = Particles?.trackBrain(b.spot); }   // turned away: pick a new one
+        if (!at) continue;
+        b.x = at.x / W; b.y = at.y / H;
+      }
       const x = b.x * W, y = b.y * H, w = b.w * (1 + A.pulse * .15), h = w;
       ctx.strokeStyle = `rgba(${FG},${.5 + A.pulse * .3})`;
       ctx.strokeRect(x - w / 2 + .5, y - h / 2 + .5, w, h);
@@ -1186,10 +1323,10 @@ const Hacker = {
   },
 };
 
-/* ---------- DETECT scene: uploaded video + fake object-detection overlay ----------
-   The subject is found without ML: a tiny copy of each frame is compared with a slowly learned background and
-   with the previous frame; moving / foreground pixels give the box and the wireframe points.
-   Every audio hit (kick, clap, hat) re-rolls the label, the code and part of the wireframe. */
+/* ---------- DETECT scene: webcam or video under a tracking overlay ----------
+   detect-worker.js finds the person (joints + outline) and blobs with lasting ids in every frame; the shader (DETECT_FS)
+   does the picture, outline and glitches; this draws the brackets, webs, skeleton and read-outs on top.
+   Every audio hit (kick, clap, hat) re-rolls part of the overlay. */
 const COCO = ['person', 'car', 'dog', 'traffic light', 'refrigerator', 'skateboard', 'swan', 'hair drier', 'zebra', 'bird',
   'frisbee', 'parking meter', 'potted plant', 'apple', 'cat', 'umbrella', 'toaster', 'kite', 'clock', 'scissors'];
 const KW = ['return', 'print', 'def', 'pass', 'except', 'while', 'try', 'elif', 'with', 'raise', 'import', 'finally', 'if', 'class'];
@@ -1197,21 +1334,40 @@ const VARS = ['element', 'data', 'index', 'temp', 'value', 'result', 'flag', 'it
 const OPS = ['or', '+', '%', '==', '!=', '>=', '<', '*', '/', 'is', 'not', 'in'];
 const pickOf = a => a[Math.random() * a.length | 0];
 const codeLine = () => `${pickOf(KW)} ${pickOf(VARS)} ${pickOf(OPS)} ${Math.random() * 99 | 0}${pickOf([']', ')', '(', '{', ',', ';', ''])}`;
+// MediaPipe pose landmark numbers
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [15, 19], [16, 20]];
+const JOINTS = { HEAD: [0, 1], 'HAND.L': [19, .62], 'HAND.R': [20, .62], 'ELBOW.L': [13, .36], 'ELBOW.R': [14, .36], 'SHLDR.L': [11, .4], 'SHLDR.R': [12, .4],
+  'HIP.L': [23, .42], 'HIP.R': [24, .42], 'KNEE.L': [25, .4], 'KNEE.R': [26, .4], 'FOOT.L': [31, .4], 'FOOT.R': [32, .4] };   // landmark, box size in shoulder widths
 
+const MIRRORS = ['off', 'flip', '2', '4', '8', '16', 'random'];
+const GRIDS = { 2: [2, 1], 4: [2, 2], 8: [4, 2], 16: [4, 4] };
+const MAX_BOXES = 12;                        // more than this hides the person
 const Detect = {
   video: Object.assign(document.createElement('video'), { loop: true, muted: true, playsInline: true }),
-  small: document.createElement('canvas'), bg: null, prev: null, ready: false,
-  bb: { x: .3, y: .15, w: .4, h: .7 }, box: null, maskPts: [], pts: [], links: [], smears: [],
-  label: 'person', score: '99.97', code: [], seen: {}, lastResample: 0,
-  cam: null,
-  reset() { this.ready = true; this.bg = null; this.prev = null; this.box = null; },
+  worker: null, busy: false, tracking: null, ready: false, cam: null, fresh: false,
+  pose: null, blobs: [], target: null, box: null, edge: null, hasEdge: false,
+  label: 'person', score: '99.97', code: [], seen: {}, flipped: new Set(), rays: [], seed: 1, freezeUntil: 0, flipT: -9, ringT: -9, red: 0, flips: new Float32Array(N_FLIPS * 4), lag: 0, settledT: 0, shotT: 0,
+  web: document.createElement('canvas').getContext('2d'), view: { n: 1, shock: 0 }, eye: [.5, .5], spin: 0, side: 1, mix: { n: 4, kaleido: false }, mixT: -9, mixBar: 0, foldT: -9, foldKey: '',
+  start() {                                  // called when a source is chosen: the tracker is only loaded if the scene is used
+    this.ready = true; this.pose = this.target = this.box = null; this.blobs = []; this.hasEdge = false; this.reroll();
+    if (this.worker) return;
+    this.worker = new Worker('detect-worker.js', { type: 'module' });
+    this.worker.onmessage = ({ data: d }) => {
+      if (d.ready) { this.tracking = d.tracking; return; }
+      this.busy = false; this.ms = d.ms;
+      this.settle(d);
+    };
+    this.worker.onerror = e => { console.error('Tracker failed to load', e.message); this.tracking = false; this.busy = true; };   // picture and glitches still work
+    const next = () => { this.fresh = true; this.video.requestVideoFrameCallback(next); };
+    this.video.requestVideoFrameCallback(next);
+  },
   stopCamera() { this.cam?.getTracks().forEach(t => t.stop()); this.cam = null; this.video.srcObject = null; },
   load(file) {
     this.stopCamera();
     if (this.video.src.startsWith('blob:')) URL.revokeObjectURL(this.video.src);
     this.video.src = URL.createObjectURL(file);
     this.video.play().catch(() => {});
-    this.reset();
+    this.start();
   },
   async camera() {                          // live webcam as the DETECT source
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
@@ -1220,164 +1376,219 @@ const Detect = {
     this.video.removeAttribute('src');
     this.cam = stream; this.video.srcObject = stream;
     await this.video.play().catch(() => {});
-    this.reset();
+    this.start();
+  },
+  // New tracking result: what was already on screen glides to its new place, what is new appears there.
+  settle(d) {
+    const now = performance.now(), wait = now - d.t + Math.min(300, now - this.settledT) / 2;                 // tracking time + half the gap to the next result
+    this.settledT = now; this.lag += ((this.tracking ? Math.min(250, wait) / 1000 : 0) - this.lag) * .1;
+    const old = new Map(this.blobs.map(b => [b.id, b])), E = d.edge, onBody = b => !E || E.data[Math.min(E.h - 1, b.y * E.h | 0) * E.w + Math.min(E.w - 1, b.x * E.w | 0)] < 128;
+    this.blobs = d.blobs.map(b => { const o = old.get(b.id); return { ...b, body: onBody(b), sx: o?.sx ?? b.x, sy: o?.sy ?? b.y, sw: o?.sw ?? b.w, sh: o?.sh ?? b.h, born: o?.born ?? clock() }; });
+    this.pose = d.pose && d.pose.map(([x, y, v], i) => ({ x, y, v, sx: this.pose?.[i].sx ?? x, sy: this.pose?.[i].sy ?? y }));
+    this.edge = d.edge; this.hasEdge = !!d.edge; this.target = d.box;
   },
   rect() {                                   // whole video visible, centred
     const v = this.video, s = Math.min(W / v.videoWidth, H / v.videoHeight), w = v.videoWidth * s, h = v.videoHeight * s;
-    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+    return { x: (W - w) / 2, y: (H - h) / 2, w, h, flip: settings.mirror === 'flip' };
   },
-  analyse() {
-    const v = this.video, sw = 96, sh = Math.max(1, Math.round(96 * v.videoHeight / v.videoWidth));
-    const c = this.small; if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh; this.bg = null; }
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, sw, sh);
-    const d = x.getImageData(0, 0, sw, sh).data, n = sw * sh, lum = new Float32Array(n);
-    for (let i = 0; i < n; i++) lum[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
-    if (!this.bg) { this.bg = lum.slice(); this.prev = lum.slice(); }
-    const xs = [], ys = [], pts = [];
-    for (let i = 0; i < n; i++) {
-      if (Math.abs(lum[i] - this.bg[i]) > 28 || Math.abs(lum[i] - this.prev[i]) > 18) {
-        const px = i % sw, py = i / sw | 0; xs.push(px); ys.push(py);
-        if (pts.length < 600 || Math.random() < .1) pts.push([(px + .5) / sw, (py + .5) / sh]);
-      }
-      this.bg[i] += (lum[i] - this.bg[i]) * 0.012;
-    }
-    this.prev = lum;
-    if (xs.length > n * 0.004) {             // robust box from the 3rd–97th percentile of foreground pixels
-      xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-      const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
-      const x0 = q(xs, .03) / sw, x1 = (q(xs, .97) + 1) / sw, y0 = q(ys, .03) / sh, y1 = (q(ys, .97) + 1) / sh;
-      this.bb = { x: Math.max(0, x0 - .04), y: Math.max(0, y0 - .04), w: Math.min(1, x1 - x0 + .08), h: Math.min(1, y1 - y0 + .08) };
-      this.maskPts = pts.slice(-600);
-    }
-  },
-  glitch(A, r, src) {
-    const k = Math.min(1.5, A.pulse), hh = A.highHit, d = A.down, D = DPR;
-    ctx.save();
-    if (k > .15) {                                   // kick: RGB split — red and cyan copies pulled apart
-      const dx = 3 + k * 16;
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .11 * Math.min(1, k);
-      ctx.filter = 'grayscale(1) sepia(1) saturate(9) hue-rotate(-45deg)'; ctx.drawImage(src, r.x - dx, r.y, r.w, r.h);
-      ctx.filter = 'grayscale(1) sepia(1) saturate(9) hue-rotate(150deg)'; ctx.drawImage(src, r.x + dx, r.y + dx * .15, r.w, r.h);
-      ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    }
-    if (k > .3) {                                    // kick: horizontal slices tear sideways
-      for (let i = 0, n = 2 + (k * 6 | 0); i < n; i++) {
-        const y = r.y + Math.random() * r.h, h = 3 + Math.random() * 34 * k, dx = (Math.random() - .5) * 140 * k;
-        ctx.drawImage(canvas, 0, y * D, W * D, h * D, dx, y, W, h);
+  // Mirrors: the picture folded into n parts around the person. Tiles show the person whole in each part. The kaleidoscope folds around the face (2, 4)
+  // or the neck (8, 16), always from the side that reaches out further: that is where the raised hand is.
+  mirror(A) {
+    if (settings.mirror === 'random') {        // a new one every two bars, on the beat; every six seconds without beats
+      const bar = Math.floor(beat.count / 8);
+      if (bar !== this.mixBar && A.now - this.mixT > 2 || A.now - this.mixT > 6) {
+        const last = this.mix; do this.mix = { n: +pickOf(Object.keys(GRIDS)), kaleido: Math.random() < .5 }; while (this.mix.n === last.n);
+        this.mixT = A.now; this.mixBar = bar;
       }
     }
-    if (hh > .3) {                                   // hats: blocks copied out of place, some inverted
-      for (let i = 0, n = 1 + (hh * 6 | 0); i < n; i++) {
-        const bw = 24 + Math.random() * 110, bh = 10 + Math.random() * 70;
-        const sx = r.x + Math.random() * (r.w - bw), sy = r.y + Math.random() * (r.h - bh);
-        ctx.drawImage(canvas, sx * D, sy * D, bw * D, bh * D, sx + (Math.random() - .5) * 90, sy + (Math.random() - .5) * 24, bw, bh);
-        if (Math.random() < .25) { ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(sx, sy, bw, bh); ctx.globalCompositeOperation = 'source-over'; }
-      }
+    const { n, kaleido } = settings.mirror === 'random' ? this.mix : { n: +settings.mirror || 1, kaleido: settings.mirrorStyle === 'kaleido' };
+    const key = settings.mirror === 'flip' ? 'flip' : n + (n > 1 && kaleido ? 'k' : ''); if (key !== this.foldKey) { this.foldKey = key; this.foldT = A.now; }
+    const shock = 1.3 * Math.exp((this.foldT - A.now) * 8);                                                     // a burst of glitch hides the change
+    if (n < 2) return { n, shock };
+    const v = this.video, film = v.videoWidth / v.videoHeight, zoom = 1 + Math.min(1, A.pulse) * .1;
+    const head = this.pose?.[0].v > .5 && this.pose[0], neck = head && [11, 12].map(i => this.pose[i]).filter(p => p.v > .5), t = this.target;
+    const to = kaleido && head ? n < 8 || neck.length < 2 ? [head.sx, head.sy] : [(head.sx * 2 + neck[0].sx + neck[1].sx) / 4, (head.sy * 2 + neck[0].sy + neck[1].sy) / 4] : t ? [t.x + t.w / 2, t.y + t.h / 2] : [.5, .5];
+    this.eye = this.eye.map((e, i) => e + (to[i] - e) * (1 - Math.pow(.1, A.dt)));                              // follows the person, gently
+    if (kaleido) {
+      this.spin += n > 4 ? A.dt * (.1 + A.bass * .35 + A.pulse * .25) : 0;                                      // 2 and 4 stay upright, so a face is still a face
+      const reach = t && head ? (t.x + t.w - head.sx) - (head.sx - t.x) : 0; if (Math.abs(reach) > .05) this.side = Math.sign(reach);
+      const turn = n > 4 ? this.spin : 0, aim = n > 4 ? .5 + Math.sin(this.spin * .8) * .6 : 0;                  // sweeps over head, hand and shoulder
+      return { n, shock, kaleido, eye: this.eye, span: [this.side / film / zoom, 1 / zoom], spin: [turn, aim], wedge: 4 * Math.PI / n, grid: [1, 1], size: [H * film, H] };
     }
-    if (d > .45) {                                   // downbeat: invert flash
-      ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = `rgba(255,255,255,${Math.min(1, d) * .85})`;
-      ctx.fillRect(r.x, r.y, r.w, r.h); ctx.globalCompositeOperation = 'source-over';
+    const grid = W < H ? [...GRIDS[n]].reverse() : GRIDS[n], part = [W / grid[0], H / grid[1]], shape = part[0] / part[1];
+    const seen = [Math.min(1, shape / film), Math.min(1, film / shape)], span = seen.map(f => f / zoom);        // how much of the picture fits in one part
+    return { n, shock, kaleido, eye: this.eye.map((e, i) => Math.max(span[i] / 2, Math.min(1 - span[i] / 2, e))), span, spin: [0, 0], wedge: 1, grid, size: [part[0] / seen[0], part[1] / seen[1]] };
+  },
+  live() { return this.ready && this.video.readyState >= 2 && this.video.videoWidth > 0; },
+  // What the shader needs this frame, or null when there is no picture.
+  frame(A) {
+    if (!this.live()) return null;
+    const fresh = this.fresh; this.fresh = false;
+    if (fresh && !this.busy) {
+      const frame = new VideoFrame(this.video, { timestamp: performance.now() * 1000 });
+      this.busy = true; this.worker.postMessage({ frame, t: performance.now() }, [frame]);
     }
-    ctx.fillStyle = 'rgba(0,0,0,.18)';               // scanlines + a rolling bar, always on
-    for (let y = r.y; y < r.y + r.h; y += 3) ctx.fillRect(r.x, y, r.w, 1);
-    ctx.fillStyle = `rgba(255,255,255,${.04 + A.bass * .05})`;
-    ctx.fillRect(r.x, r.y + (A.now * 140) % r.h, r.w, 36);
-    ctx.restore();
+    if (A.midHit > .9 && A.now > this.freezeUntil + .3 && Math.random() < .3) this.freezeUntil = A.now + .14;   // claps can hold the picture for a moment
+    if (Math.random() < A.dt * 24) this.seed = Math.random() * 100;                                            // tears and blocks change ~24× a second
+    const frozen = A.now < this.freezeUntil, newPicture = fresh && A.now - this.shotT > .028; if (newPicture) this.shotT = A.now;   // 30 pictures a second are enough
+    const newEdge = this.edge; this.edge = null;
+    const age = (A.now - this.ringT) / .75;                                                                    // echoes leave the outline over 0.75 s
+    this.view = this.mirror(A);
+    return { video: this.video, rect: this.rect(), view: this.view, newPicture, frozen, lag: this.lag, flips: this.flips, newEdge, hasEdge: this.hasEdge, seed: this.seed,
+      ring: age * 58, ringA: age < 1 ? (1 - age) ** 1.5 : 0, red: this.red };
   },
-  samplePt() {
-    if (this.maskPts.length) return pickOf(this.maskPts);
-    const b = this.bb; return [b.x + Math.random() * b.w, b.y + Math.random() * b.h];
+  // The 3D object's place on the body, in pixels and radians; null when that part is not in the picture.
+  spot(place, r) {
+    if (!this.pose || place === 'float') return null;
+    const P = (...ids) => ({ x: r.x + r.w * ids.reduce((s, i) => s + (r.flip ? 1 - this.pose[i].sx : this.pose[i].sx), 0) / ids.length, y: r.y + r.h * ids.reduce((s, i) => s + this.pose[i].sy, 0) / ids.length, seen: ids.every(i => this.pose[i].v > .5) });
+    const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), lean = (top, low) => Math.atan2(low.x - top.x, low.y - top.y);
+    const shoulders = far(P(11), P(12));
+    if (place === 'chest') {
+      const top = P(11, 12), low = P(23, 24); if (!top.seen) return null;
+      return { x: top.x + (low.x - top.x) * .3, y: top.y + (low.y - top.y) * .3, size: Math.max(shoulders, far(top, low) * .6), roll: lean(top, low), pitch: 0, turn: 0 };
+    }
+    if (place === 'hands') {
+      const hands = [P(15, 19), P(16, 20)].filter(p => p.seen), [a, b] = hands; if (!a) return null;
+      return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, size: Math.max(shoulders * .5, far(a, b) * .8), roll: 0, pitch: 0, turn: 0 } : { ...a, size: shoulders * .8, roll: 0, pitch: 0, turn: 0 };
+    }
+    const nose = P(0), ears = P(7, 8), eyes = P(2, 5), mouth = P(9, 10); if (!nose.seen) return null;
+    const face = far(eyes, mouth) || 1, tall = Math.max(face * 3.2, far(P(7), P(8)) * 1.5, shoulders * .6), up = { x: (eyes.x - mouth.x) / face, y: (eyes.y - mouth.y) / face };
+    const clamp = v => Math.asin(Math.max(-1, Math.min(1, v / (tall * .46)))), side = -(nose.x - ears.x) * up.y + (nose.y - ears.y) * up.x, drop = -(nose.x - ears.x) * up.x - (nose.y - ears.y) * up.y;
+    const away = (r.flip ? -1 : 1) * (-(P(7).x - P(8).x) * up.y + (P(7).y - P(8).y) * up.x) < -tall * .1;                        // left and right ear swapped: seen from behind
+    return { x: ears.x + up.x * tall * .1, y: ears.y + up.y * tall * .1, size: tall * 1.25, roll: Math.atan2(-up.x, -up.y), pitch: clamp(drop - tall * .09) * .7, turn: away ? Math.PI - clamp(side) : clamp(side) };
   },
-  rewire(share, A) {
-    const want = Math.round(14 + A.bass * 20 + A.pulse * 10);
-    while (this.pts.length < want) { const [u, v] = this.samplePt(); this.pts.push({ u, v, tu: u, tv: v }); }
-    this.pts.length = Math.min(this.pts.length, want + 6);
-    for (const p of this.pts) if (Math.random() < share) [p.tu, p.tv] = this.samplePt();
-    const n = this.pts.length;
-    this.links = this.links.filter(([a, b]) => a < n && b < n && Math.random() > share);
-    while (this.links.length < n * 2) this.links.push([Math.random() * n | 0, Math.random() * n | 0]);
+  // Where the object is this frame: held by the body when it can be, else floating in the middle of the picture.
+  grip(A, flat) {
+    const r = this.rect(), place = settings.objectAt, spot = this.view.n > 1 ? null : this.spot(place, r), hold = place + !!spot, g = this.object;
+    const to = spot || { x: r.x + r.w / 2, y: r.y + r.h / 2, size: Math.min(r.w, r.h) * .55, roll: 0, pitch: 0, turn: 0 };
+    if (hold !== this.hold) { this.hold = hold; this.heldT = A.now; }
+    const e = g ? Math.min(1, ((A.now - this.heldT) * 1.6) ** 2 + .02) : 1, slow = g ? 1 - Math.pow(.0005, A.dt) : 1, o = g || (this.object = { ...to, spin: 0, sway: 0 });     // glides over, then stays locked on
+    o.x += (to.x - o.x) * e; o.y += (to.y - o.y) * e; o.size += (to.size - o.size) * slow;
+    for (const key of ['roll', 'pitch', 'turn']) { const d = to[key] - o[key]; o[key] += Math.atan2(Math.sin(d), Math.cos(d)) * slow; }
+    if (spot && place === 'head') o.spin -= Math.atan2(Math.sin(o.spin), Math.cos(o.spin)) * slow;          // on the head it looks where you look
+    else if (flat) { o.sway += A.dt * (.5 + A.bass * 1.1 + A.pulse * 1.6); const d = Math.sin(o.sway) * .6 - o.spin; o.spin += Math.atan2(Math.sin(d), Math.cos(d)) * slow; }      // swings, so a name stays readable
+    else o.spin += A.dt * (.35 + A.bass * .9 + A.pulse * 1.2);
+    const [grow, neck] = spot && place === 'head' && settings.objectKind === 'bust' ? [2.6, .3] : [1, 0];        // a bust is worn: its head (30% above its middle) goes over yours
+    const size = o.size * settings.objectSize * (1 + A.pulse * .1) * grow, c = Math.cos(o.roll), s = Math.sin(o.roll);
+    this.held = spot ? place : 'float'; const [mx, my] = settings.objectMoved[this.held] || [0, 0];              // where it was dragged to, in object sizes, so it leans and grows with the body
+    this.shown = { x: o.x + (mx * c + my * s) * o.size + s * size * neck, y: o.y + (my * c - mx * s) * o.size + c * size * neck, size, unit: o.size, roll: o.roll, pitch: o.pitch, yaw: o.turn + o.spin, seed: this.seed };
+    return this.shown;
   },
   reroll() {
     this.label = pickOf(COCO); this.score = (99 + Math.random() * .99).toFixed(2);
     this.code = Array.from({ length: 4 }, () => [codeLine(), codeLine()]);
   },
+  bracket(x, y, w, h, g = ctx) {             // four corners of a box
+    const c = Math.max(3, Math.min(w, h) * .24), l = x - w / 2, t = y - h / 2, r = l + w, b = t + h;
+    for (const yy of [t, b]) { g.fillRect(l, yy, c, 1); g.fillRect(r - c, yy, c, 1); }
+    for (const xx of [l, r]) { g.fillRect(xx, t, 1, c); g.fillRect(xx, b - c, 1, c); }
+  },
   draw(A) {
-    const v = this.video;
-    if (!this.ready || v.readyState < 2 || !v.videoWidth) {
-      ctx.font = `11px ${MONO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgba(${FG},.45)`;
-      ctx.fillText('DETECT — LOAD A VIDEO OR START THE WEBCAM: PRESS S › 02 SCENE', W / 2, H / 2);
-      return;
+    const say = t => { ctx.font = `11px ${MONO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgba(${FG},.45)`; ctx.fillText(t, W / 2, H / 2); };
+    if (!this.live()) return say('DETECT — LOAD A VIDEO OR START THE WEBCAM: PRESS S › 02 SCENE');
+    // behind mirrors the lines are drawn on a picture of their own, which the shader folds along with the video
+    const { n, size } = this.view, many = n > 1, g = many ? this.web : ctx, r = many ? { x: 0, y: 0, w: size[0], h: size[1] } : this.rect(), glide = 1 - Math.pow(1e-9, A.dt);
+    const X = u => r.x + (r.flip ? 1 - u : u) * r.w, line = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    if (many) {
+      const w = Math.round(size[0] * DPR), h = Math.round(size[1] * DPR);
+      if (g.canvas.width !== w || g.canvas.height !== h) { g.canvas.width = w; g.canvas.height = h; }
+      g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, size[0], size[1]);
     }
-    const r = this.rect();
-    // claps can freeze the picture for a moment (stutter); otherwise keep a still of the live frame
-    if (A.midHit > .9 && Math.random() < .45) this.freezeUntil = A.now + .14;
-    const frozen = A.now < (this.freezeUntil || 0), st = this.still || (this.still = document.createElement('canvas'));
-    if (!frozen) { st.width = 480; st.height = Math.round(480 * v.videoHeight / v.videoWidth); st.getContext('2d').drawImage(v, 0, 0, st.width, st.height); }
-    const src = frozen ? st : v;
-    ctx.save(); ctx.filter = 'grayscale(1) contrast(1.15)';
-    ctx.drawImage(src, r.x, r.y, r.w, r.h); ctx.restore();
-    this.glitch(A, r, src);
-    this.analyse();
-    if (!this.code.length) { this.reroll(); this.rewire(1, A); }
 
-    // audio hits re-roll the overlay (the reference reacts to every transient, not to a beat grid)
-    const fresh = k => { const t = band[k].last; if (t !== this.seen[k]) { this.seen[k] = t; return true; } return false; };
-    const bh = fresh('bass'), mh = fresh('mid'), hh = fresh('high');
-    if (bh || mh || hh) {
-      if (Math.random() < .6) this.reroll(); else this.code[Math.random() * 4 | 0] = [codeLine(), codeLine()];
-      this.rewire(bh ? .6 : .3, A);
-      if (bh || mh) for (let i = 0; i < 1 + (Math.random() * 3 | 0); i++) {
-        const b = this.bb, w = .05 + Math.random() * .15, h = .02 + Math.random() * .07;
-        this.smears.push({ u: b.x + Math.random() * b.w * .8, v: b.y + Math.random() * b.h * .8, w, h, dx: (Math.random() - .5) * .12, t0: A.now });
+    // audio hits
+    const hit = k => { const t = band[k].last; if (t !== this.seen[k]) { this.seen[k] = t; return true; } return false; };
+    const kick = hit('bass'), clap = hit('mid'), hat = hit('high');
+    const shoot = kick || A.now - this.ringT > 1.4;                        // no kick for a while (breakdown, no music): lines and echoes go on slowly
+    if (shoot) { this.ringT = A.now; this.red = kick && A.down > .5 * A.k ? 1 : 0; }
+    if (kick || clap) { if (Math.random() < .6) this.reroll(); else this.code[Math.random() * 4 | 0] = [codeLine(), codeLine()]; }
+
+    // everything trackable as points on screen: named joints first, then blobs
+    const pts = [];
+    if (this.pose) {
+      for (const p of this.pose) { p.sx += (p.x - p.sx) * glide; p.sy += (p.y - p.sy) * glide; }
+      const P = i => { const p = this.pose[i]; return [X(p.sx), r.y + p.sy * r.h]; }, seen = i => this.pose[i].v > .5;
+      const [ax, ay] = P(11), [bx, by] = P(12), [hx, hy] = P(23), span = Math.max(Math.hypot(ax - bx, ay - by), Math.hypot(ax - hx, ay - hy) * .6, 24);
+      g.strokeStyle = `rgba(255,255,255,${.75 + Math.min(.25, A.pulse * .2)})`; g.lineWidth = 1.4;
+      for (const [a, b] of BONES) if (seen(a) && seen(b)) line(...P(a), ...P(b));
+      if (seen(0) && seen(11) && seen(12)) line(...P(0), (ax + bx) / 2, (ay + by) / 2);
+      g.fillStyle = 'rgba(214,255,90,.95)';
+      for (const name in JOINTS) {
+        const [i, size] = JOINTS[name]; if (!seen(i)) continue;
+        const [x, y] = P(i); g.fillRect(x - 2, y - 2, 4, 4);
+        pts.push({ key: name, tag: name, x, y, w: span * size, h: span * size, u: this.pose[i].sx, v: this.pose[i].sy, speed: 0 });
       }
     }
-    if (A.now - this.lastResample > .25) { this.lastResample = A.now; this.rewire(.15, A); }
-
-    // smooth the box and points on screen
-    const tb = { x: r.x + this.bb.x * r.w, y: r.y + this.bb.y * r.h, w: this.bb.w * r.w, h: this.bb.h * r.h };
-    const e = 1 - Math.pow(.002, A.dt);
-    this.box = this.box || tb; for (const key in tb) this.box[key] += (tb[key] - this.box[key]) * e;
-    const B = this.box, pe = 1 - Math.pow(.0005, A.dt);
-    for (const p of this.pts) { p.u += (p.tu - p.u) * pe; p.v += (p.tv - p.v) * pe; }
-
-    // glitch smears: bright stretched copies of patches of the frame
-    this.smears = this.smears.filter(s => A.now - s.t0 < .35);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const s of this.smears) {
-      const k = 1 - (A.now - s.t0) / .35;
-      ctx.globalAlpha = k * .55;
-      ctx.drawImage(v, s.u * v.videoWidth, s.v * v.videoHeight, s.w * v.videoWidth, s.h * v.videoHeight,
-        r.x + (s.u + s.dx * (1 - k)) * r.w, r.y + s.v * r.h, s.w * r.w * (1.4 + (1 - k)), s.h * r.h);
+    for (const b of this.blobs) {
+      b.sx += (b.x - b.sx) * glide; b.sy += (b.y - b.sy) * glide; b.sw += (b.w - b.sw) * glide * .5; b.sh += (b.h - b.sh) * glide * .5;
+      pts.push({ key: b.id, tag: 'ID ' + String(b.id).padStart(5, '0'), x: X(b.sx), y: r.y + b.sy * r.h, w: Math.max(9, b.sw * r.w), h: Math.max(9, b.sh * r.h), u: b.sx, v: b.sy, speed: b.speed, born: b.born, body: b.body });
     }
-    ctx.restore();
 
-    // wireframe web + joint dots
-    const P = p => [r.x + p.u * r.w, r.y + p.v * r.h];
-    ctx.lineWidth = .8; ctx.strokeStyle = `rgba(255,255,255,${.55 + A.pulse * .3})`;
-    ctx.beginPath();
-    for (const [a, b] of this.links) { const [x0, y0] = P(this.pts[a]), [x1, y1] = P(this.pts[b]); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(214,255,90,.9)';
-    for (const p of this.pts) { const [x, y] = P(p); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    const held = !many && Particles?.shownObject() && this.shown;       // the 3D object is tracked like everything else
+    if (held) pts.unshift({ key: 'object', tag: 'OBJ.' + settings.objectKind.toUpperCase(), x: held.x, y: held.y, w: held.size, h: held.size, u: (held.x - r.x) / r.w, v: (held.y - r.y) / r.h, speed: 0 });
 
-    // detection box, corner dots, label, code blocks
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
+    // webs: neighbours only; the bass widens the reach
+    const reach = Math.min(r.w, r.h) * (.14 + A.bass * .04 + A.pulse * .04);
+    g.lineWidth = .8;
+    for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) {
+      const d = Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y);
+      if (d < reach) { g.strokeStyle = d < reach * .6 ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.3)'; line(pts[a].x, pts[a].y, pts[b].x, pts[b].y); }
+    }
+
+    // kicks shoot a few long lines right across, mostly from the body; they fade until the next kick
+    if (shoot && pts.length > 3) {
+      const joints = pts.filter(p => !p.born);
+      this.rays = Array.from({ length: 5 + (A.pulse * 3 | 0) }, () => [pickOf(joints.length ? joints : pts).key, pickOf(pts).key]);
+    }
+    const at = new Map(pts.map(p => [p.key, p]));
+    g.strokeStyle = `rgba(255,255,255,${.75 * Math.max(0, 1 - (A.now - this.ringT) / .9)})`;
+    for (const [a, b] of this.rays) { const p = at.get(a), q = at.get(b); if (p && q) line(p.x, p.y, q.x, q.y); }
+
+    const boxed = new Set(n > 4 ? [] : pts.filter(p => !p.born));               // small parts: lines and points only
+    for (const p of pts) if (p.body && Math.max(p.w, p.h) >= 14 && boxed.size < MAX_BOXES && !many) boxed.add(p);
+
+    // hats flip the picture inside a few boxes, for a moment
+    if (A.now - this.flipT > .3) this.flipped.clear();
+    if (hat || kick) { this.flipT = A.now; this.flipped.clear(); for (let i = 0; i < 1 + A.highHit && pts.length; i++) this.flipped.add(pickOf(pts).key); }
+    this.flips.fill(-9);                       // drawn by the shader, which has the picture
+    pts.filter(p => this.flipped.has(p.key) && p.born && p.w * p.h > 150 && p.h < r.h * .2).slice(0, N_FLIPS)
+      .forEach((p, i) => this.flips.set([p.u, p.v, p.w / r.w / 2, p.h / r.h / 2], i * 4));
+
+    // corner brackets + ids
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    for (const p of pts) { if (!boxed.has(p)) { g.fillRect(p.x - 1, p.y - 1, 2, 2); continue; } const s = 1 + A.pulse * .12 + (p.born ? Math.max(0, .25 - (A.now - p.born)) * 4 : 0); this.bracket(p.x, p.y, p.w * s, p.h * s, g); }
+    if (!many) {
+      g.font = `8px ${MONO}`; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.8)';
+      for (const p of boxed) g.fillText(p.tag, p.x - p.w / 2, p.y - p.h / 2 - 2);
+    }
+
+    // tracking data, top left of the picture
+    ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(214,255,90,.9)';
+    ctx.font = `8px ${MONO}`; ctx.textAlign = 'left';
+    const lx = Math.max(20, r.x + 14), ly = Math.max(48, r.y + 14);
+    ctx.fillText(settings.object && !Particles?.shownObject() ? `NO ${settings.objectKind.toUpperCase()} — PRESS S › ${settings.objectKind === 'object' ? '02 SCENE › CHOOSE 3D FILE' : '05 YOUR FILES'}` : this.tracking === null ? 'LOADING TRACKER' : `TRACKING DATA  ${String(pts.length).padStart(2, '0')}`, lx, ly);
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    if (many) return ctx.fillText(`${this.view.kaleido ? 'KALEIDOSCOPE' : 'MIRROR'}  ×${n}`, lx, ly + 13);
+    pts.slice(0, 9).forEach((p, i) => ctx.fillText(`${p.tag.padEnd(9)} X:${p.u.toFixed(2)} Y:${p.v.toFixed(2)} SPD:${(p.speed * 100).toFixed(1)} SZ:${Math.round(p.w)}`, lx, ly + 13 + i * 11));
+
+    // main detection box: the person, or whatever moves
+    if (!this.target) { this.box = null; return; }
+    const t = this.target, tb = { x: r.x + (r.flip ? 1 - t.x - t.w : t.x) * r.w - 10, y: r.y + t.y * r.h - 10, w: t.w * r.w + 20, h: t.h * r.h + 20 }, e = 1 - Math.pow(.002, A.dt);
+    this.box = this.box || tb; for (const key in tb) this.box[key] += (tb[key] - this.box[key]) * e;
+    const B = this.box;
+    ctx.strokeStyle = this.red && A.now - this.ringT < .35 ? `rgba(${RED},.95)` : 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
     ctx.strokeRect(B.x + .5, B.y + .5, B.w, B.h);
-    ctx.fillStyle = '#fff';
-    for (const [cx, cy] of [[B.x, B.y], [B.x + B.w, B.y], [B.x, B.y + B.h], [B.x + B.w, B.y + B.h]]) { ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill(); }
-    ctx.textBaseline = 'bottom'; ctx.textAlign = 'center'; ctx.font = `11px ${MONO}`;
-    ctx.fillText(`${this.label} ${this.score}%`, B.x + B.w / 2, B.y - 6);
-    ctx.font = `9px ${MONO}`; ctx.textBaseline = 'top';
-    const pad = 10, lh = 12;
+    const top = Math.max(B.y, r.y + 20, 74), bot = Math.min(B.y + B.h, r.y + r.h, H - 46);         // clear of the logo and the bottom line
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'bottom'; ctx.textAlign = 'center'; ctx.font = `11px ${MONO}`;
+    ctx.fillText(`${this.label} ${this.score}%`, B.x + B.w / 2, top - 6);
+    ctx.font = `9px ${MONO}`; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(255,255,255,.8)';
     this.code.forEach((lines, i) => {
-      const right = i % 2, bottom = i > 1;
+      const right = i % 2;
       ctx.textAlign = right ? 'right' : 'left';
-      const x = right ? B.x + B.w - pad : B.x + pad, y = bottom ? B.y + B.h - pad - lh * 2 : B.y + pad;
-      lines.forEach((l, j) => ctx.fillText(l, x, y + j * lh));
+      const x = right ? B.x + B.w - 10 : B.x + 10, y = i > 1 ? bot - 34 : top + 10;
+      lines.forEach((l, j) => ctx.fillText(l, x, y + j * 12));
     });
-    // green level bar under the box
-    const lvl = Math.min(1, Math.max(band.bass.raw, band.mid.raw, band.high.raw));
-    ctx.fillStyle = 'rgba(57,255,20,.9)'; ctx.fillRect(B.x, B.y + B.h + 8, B.w * .3 * (.2 + lvl * .8 + A.pulse * .2), 6);
+    const lvl = Math.min(1, Math.max(band.bass.raw, band.mid.raw, band.high.raw));      // level bar under the box
+    ctx.fillStyle = 'rgba(57,255,20,.9)'; ctx.fillRect(B.x, bot + 6, B.w * .3 * (.2 + lvl * .8 + A.pulse * .2), 5);
   },
 };
 
@@ -1540,13 +1751,15 @@ const Text = {
 };
 
 /* ---------- Actions (keys + MIDI map share these) ---------- */
-let blackout = false, k = settings.react, sceneFade = 0;
+let blackout = false, k = settings.react;
 function setScene(i) {
   if (W) Transition.start();
   settings.scene = (i + SCENES.length) % SCENES.length; save();
   $('#sceneNo').textContent = String(settings.scene + 1).padStart(2, '0');
   $('#sceneName').textContent = SCENES[settings.scene].name;
   [...$('#scenes').children].forEach((b, j) => b.classList.toggle('on', j === settings.scene));
+  playBrainVideo();
+  if (Detect.ready && !Detect.cam) { if (SCENES[settings.scene].type === 'detect') Detect.video.play().catch(() => {}); else Detect.video.pause(); }   // no decoding for a scene nobody sees
 }
 function setReact(v) { k = settings.react = v; $('#react').value = v; save(); }
 function setHacker(on) { settings.hacker = on; $('#hacker').checked = on; save(); }
@@ -1558,6 +1771,10 @@ const ACTIONS = [
   ...SCENES.map((s, i) => ({ id: 'scene' + (i + 1), label: `Scene ${i + 1} · ${s.name}`, run: () => setScene(i) })),
   { id: 'hacker', label: 'Hacker layer on/off', run: () => setHacker(!settings.hacker) },
   { id: 'overlay', label: 'Overlay video on/off', run: () => setOverlay(!settings.overlay) },
+  { id: 'object', label: '3D object on webcam on/off', run: () => setObject(!settings.object) },
+  { id: 'objectSize', label: '3D object size · knob', knob: true, run: v => setObjectSize(.3 + v * 2.2) },
+  { id: 'mirror', label: 'Mirror · next', run: () => nextMirror() },
+  { id: 'mirrorRandom', label: 'Random mirror on/off', run: () => setMirror(settings.mirror === 'random' ? 'off' : 'random') },
   { id: 'text', label: 'Trigger text', run: () => Text.trigger() },
   { id: 'strobe', label: 'Strobe on/off', run: () => setStrobe(!settings.strobe) },
   { id: 'black', label: 'Blackout on/off', run: () => { blackout = !blackout; } },
@@ -1621,7 +1838,7 @@ $('#map').onclick = e => {
 /* ---------- Frame ---------- */
 let lastT = clock(), lastAna = 0, showHud = true, frameNo = 0;
 const logoEl = $('#logo'), dot = $('#dot'), mB = $('#mB'), mM = $('#mM'), mH = $('#mH'), srcEl = $('#srcName');
-let srcText = 'NO INPUT';
+let srcText = 'NO INPUT — PRESS S › 01 INPUT';
 function frame() {
   requestAnimationFrame(frame);
   if (W !== innerWidth || H !== innerHeight) resize();
@@ -1634,7 +1851,7 @@ function frame() {
     detectKick(now, band.bass.raw);
     lastAna = now;
   }
-  pulse *= Math.pow(3e-3, dt); downEnv *= Math.pow(5e-3, dt); flash *= Math.pow(1e-6, dt); sceneFade *= Math.pow(1e-3, dt);
+  pulse *= Math.pow(3e-3, dt); downEnv *= Math.pow(5e-3, dt); flash *= Math.pow(1e-6, dt);
 
   const phase = beat.period ? Math.min(1, (now - beat.last) / beat.period) : 0;
   const beatInBar = ((beat.count % 4) + 4) % 4;
@@ -1643,19 +1860,23 @@ function frame() {
     midHit: band.mid.hit * k, highHit: band.high.hit * k };
 
   const scene = SCENES[settings.scene];
-  if (scene.type === 'nodes' || scene.type === 'detect') Particles?.clear(); else Particles?.draw(scene, A);
+  if (scene.type === 'nodes') Particles?.clear(); else Particles?.draw(scene, A);
 
   // overlay
   ctx.clearRect(0, 0, W, H);
   if (scene.type === 'nodes') Nodes.draw(A);
   if (scene.type === 'signal') DataBoxes.draw(A);
   if (scene.type === 'detect') Detect.draw(A);
-  if (scene.type === 'bust' && !Particles?.hasBust()) {
+  if (scene.type === 'bust' && !Particles?.has('bust')) {
     ctx.font = `11px ${MONO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgba(${FG},.45)`;
     ctx.fillText(bustState, W / 2, H / 2);
   }
+  const laser = scene.type === 'bust' && Particles?.laser();
+  if (laser) {                                  // the plane that redraws the statue
+    ctx.strokeStyle = `rgba(${RED},.85)`; ctx.lineWidth = 1; line(0, laser.y, W, laser.y);
+    ctx.font = `9px ${MONO}`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = `rgba(${RED},.95)`; ctx.fillText(`${laser.name} SCAN ${Math.round(laser.done * 100)}%`, 20, laser.y - 4);
+  }
   Transition.draw(now);
-  if (sceneFade > 0.02) { ctx.fillStyle = `rgba(5,5,5,${sceneFade})`; ctx.fillRect(0, 0, W, H); }
   if (settings.strobe && flash > 0.02) { ctx.fillStyle = `rgba(${FG},${flash})`; ctx.fillRect(0, 0, W, H); }
   if (blackout) { ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H); }
   if (settings.overlay) Overlay.draw(A);
@@ -1672,7 +1893,7 @@ function frame() {
     dot.className = lit ? (beatInBar === 0 ? 'down' : 'on') : '';
     logoEl.style.opacity = (.7 + Math.min(1, pulse) * .3).toFixed(2);
     mB.style.width = band.bass.lvl * 100 + '%'; mM.style.width = band.mid.lvl * 100 + '%'; mH.style.width = band.high.lvl * 100 + '%';
-    if (source) srcEl.textContent = silentFor > 2 ? 'NO SIGNAL — check audio input' : srcText;
+    if (source) srcEl.textContent = actx.state === 'suspended' ? 'CLICK ONCE TO LET THE MUSIC IN' : silentFor > 2 ? 'NO SIGNAL — check audio input' : srcText;
   }
 }
 
@@ -1682,41 +1903,94 @@ $('#scenes').onclick = e => { const i = [...$('#scenes').children].indexOf(e.tar
 $('#react').value = settings.react; $('#react').oninput = e => setReact(+e.target.value);
 $('#sens').value = settings.sens; $('#sens').oninput = e => { settings.sens = +e.target.value; save(); };
 const detectIdx = () => SCENES.findIndex(s => s.type === 'detect');
-$('#vidFile').onchange = e => { const f = e.target.files[0]; if (f) { Detect.load(f); $('#camBtn').textContent = 'Webcam'; setScene(detectIdx()); } };
+$('#vidFile').onchange = e => { const f = e.target.files[0]; if (f) { Detect.load(f); setStatus('stVideo', f.name); $('#camBtn').textContent = 'Webcam'; setScene(detectIdx()); } };
 $('#camBtn').onclick = async () => {
   if (Detect.cam) { Detect.stopCamera(); Detect.ready = false; $('#camBtn').textContent = 'Webcam'; return; }
-  try { await Detect.camera(); $('#vidFile').value = ''; $('#camBtn').textContent = 'Stop webcam'; setScene(detectIdx()); }
+  try { await Detect.camera(); $('#vidFile').value = ''; setStatus('stVideo', 'none'); $('#camBtn').textContent = 'Stop webcam'; setScene(detectIdx()); }
   catch (err) { alert('Webcam unavailable: ' + err.message); }
 };
-let bustState = 'HANNIBAL — SLICING BUST…';
-let bustName = 'bust.obj';
-const bustDone = data => { if (data && data.length) { Particles?.setBust(data); setStatus('stBust', bustName); } else bustState = 'HANNIBAL — NO BUST: PRESS S › 05 YOUR FILES › BUST'; };
-buildBust({ url: new URL('bust.obj', location.href).href }, bustDone);
-$('#bustFile').onchange = async e => { const f = e.target.files[0]; if (!f) return;
-  bustName = f.name; bustState = 'HANNIBAL — SLICING ' + f.name.toUpperCase() + '…'; buildBust({ text: await f.text() }, bustDone);
-  setScene(SCENES.findIndex(s => s.type === 'bust')); };
-const modelNames = {}, objLoaded = {};   // objLoaded: an OBJ replaced the built-in shape (a brain video does not)
-(async () => {                                  // brain.mp4 / brain.webm next to index.html → video brain
-  for (const f of ['brain.mp4', 'brain.webm']) {
-    try { const r = await fetch(f, { method: 'HEAD' }); if (r.ok) { Particles?.setBrainVideo(f); modelNames.brain = f; setStatus('stBrain', f); break; } } catch {}
-  }
+// 3D files are read in a worker, so the picture never stops while one loads.
+const MODELS = { body: { scene: 'fiber', status: 'stBody', n: N_FIBERS }, brain: { scene: 'signal', status: 'stBrain', n: N_STREAKS }, bust: { scene: 'bust', status: 'stBust', n: N_STREAKS }, object: { scene: 'detect', status: 'stObject', n: N_STREAKS } };
+let bustState = 'HANNIBAL — SCANNING…';
+async function loadModel(kind, name, file) {
+  setStatus(MODELS[kind].status, 'reading…');
+  const worker = new Worker('mesh-worker.js');
+  try {
+    const { data, cuts, error } = await new Promise((ok, fail) => {
+      worker.onmessage = e => ok(e.data); worker.onerror = () => fail(new Error('mesh-worker.js is missing'));
+      worker.postMessage({ kind, name, file, n: MODELS[kind].n }, [file]);
+    });
+    if (error) throw new Error(error);
+    Particles?.setModel(kind, data, cuts); setStatus(MODELS[kind].status, name);
+  } catch (err) { console.error(name, err.message); setStatus(MODELS[kind].status, 'could not read ' + name); throw err; }
+  finally { worker.terminate(); }
+}
+// Loads the first of these files that sits next to index.html; false when there is none.
+async function loadNextTo(kind, names) {
+  for (const name of names) { const r = await fetch(name).catch(() => null); if (r?.ok) { await loadModel(kind, name, await r.arrayBuffer()); return true; } }
+  return false;
+}
+// 3D object on the webcam. Your own file is only looked for when it is asked for.
+async function setObject(on) {
+  settings.object = on; $('#object').checked = on; save();
+  if (!on || settings.objectKind !== 'object' || Particles?.has('object')) return;
+  try { if (!await loadNextTo('object', ['object.glb', 'object.obj', 'object.stl', 'object.3mf'])) setStatus('stObject', 'none — choose a file'); } catch {}          // the status line says what went wrong
+}
+function setObjectSize(v) { settings.objectSize = Math.max(.2, Math.min(4, v)); $('#objectSize').value = settings.objectSize; save(); }
+function resetObject() { settings.objectMoved = {}; settings.objectTurned = [0, 0]; setObjectSize(1); }
+// Placing it by hand: drag moves, Shift + drag turns, the wheel or a trackpad pinch (which arrives as Ctrl + wheel) resizes, double-click puts it back.
+const grabbed = e => {
+  const g = SCENES[settings.scene].type === 'detect' && Particles?.shownObject() && Detect.live() && Detect.shown;
+  return g && !e.target.closest('#panel') && Math.hypot(e.clientX - g.x, e.clientY - g.y) < g.size * .55;
+};
+let dragging = null;                                // the last pointer position while an object is held
+addEventListener('pointerdown', e => { if (e.button === 0 && grabbed(e)) { dragging = e; document.body.style.cursor = 'grabbing'; } });
+addEventListener('pointermove', e => {
+  if (!dragging) { document.body.style.cursor = grabbed(e) ? 'grab' : ''; return; }
+  const dx = e.clientX - dragging.clientX, dy = e.clientY - dragging.clientY, { roll, unit } = Detect.shown, c = Math.cos(roll), s = Math.sin(roll); dragging = e;
+  if (e.shiftKey) { const [y, x] = settings.objectTurned; settings.objectTurned = [y + dx * .01, x + dy * .01]; return; }
+  const [x, y] = settings.objectMoved[Detect.held] || [0, 0]; settings.objectMoved[Detect.held] = [x + (dx * c - dy * s) / unit, y + (dx * s + dy * c) / unit];
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { if (dragging) { dragging = null; document.body.style.cursor = ''; save(); } });
+addEventListener('wheel', e => { if (grabbed(e)) { e.preventDefault(); setObjectSize(settings.objectSize * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0006))); } }, { passive: false });
+addEventListener('dblclick', e => { if (grabbed(e)) resetObject(); });
+$('#objectReset').onclick = resetObject;
+$('#objectKind').value = settings.objectKind; $('#objectKind').onchange = e => { settings.objectKind = e.target.value; setObject(true); if (e.target.value === 'object' && !Particles?.has('object')) $('#objectFile').click(); };
+$('#objectAt').value = settings.objectAt; $('#objectAt').onchange = e => { settings.objectAt = e.target.value; save(); };
+$('#object').onchange = e => setObject(e.target.checked); $('#objectSize').oninput = e => setObjectSize(+e.target.value);
+setObjectSize(settings.objectSize); setObject(settings.object);
+// Brain video: only loaded and played when it is switched on and SIGNAL is showing.
+const brainVid = Particles?.brainVid;
+function setBrainVideo(on) { settings.brainVideo = on; $('#brainVideo').checked = on; save(); playBrainVideo(); }
+function playBrainVideo() {
+  if (!brainVid) return;
+  if (!settings.brainVideo || SCENES[settings.scene].type !== 'signal') { brainVid.pause(); return; }
+  if (!brainVid.src) brainVid.src = 'brain.mp4';
+  brainVid.play().catch(() => {});
+}
+if (brainVid) brainVid.onerror = () => { setBrainVideo(false); brainVid.removeAttribute('src'); setStatus('stBrain', 'no brain.mp4 — choose a video'); };
+$('#brainVideo').checked = settings.brainVideo; $('#brainVideo').onchange = e => setBrainVideo(e.target.checked);
+for (const kind in MODELS) $('#' + kind + 'File').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  e.target.value = '';                       // so the same file can be chosen again
+  try {
+    if (kind === 'brain' && f.type.startsWith('video/')) {
+      if (brainVid.src.startsWith('blob:')) URL.revokeObjectURL(brainVid.src);
+      brainVid.src = URL.createObjectURL(f); setStatus('stBrain', f.name); setBrainVideo(true);
+    } else {
+      await loadModel(kind, f.name, await f.arrayBuffer());
+      if (kind === 'brain') setBrainVideo(false);
+      if (kind === 'object') { settings.objectKind = $('#objectKind').value = 'object'; setObject(true); }
+    }
+    setScene(SCENES.findIndex(s => s.type === MODELS[kind].scene));
+  } catch (err) { alert('Could not read that file: ' + err.message); }
+};
+for (const kind of ['body', 'brain']) (async () => {       // body.obj / brain.obj next to index.html win over the built-in shape
+  if (await loadNextTo(kind, [kind + '.obj']).catch(() => false)) return;
+  const r = await fetch(kind + '.bin').catch(() => null);
+  if (!r?.ok) setStatus(MODELS[kind].status, kind + '.bin missing'); else if (!Particles?.has(kind)) Particles?.setModel(kind, await r.arrayBuffer());
 })();
-for (const kind of ['body', 'brain'])           // built-in anatomy unless an OBJ has already replaced it
-  buildAnatomy(kind, kind === 'body' ? N_FIBERS : N_STREAKS, data => { if (!objLoaded[kind]) Particles?.setModel(kind, data); });
-function loadModel(kind, text, name) {
-  const data = sampleModel(parseOBJ(text), kind === 'body' ? N_FIBERS : N_STREAKS, kind);
-  Particles?.setModel(kind, data); modelNames[kind] = name; objLoaded[kind] = true;
-  setStatus(kind === 'body' ? 'stBody' : 'stBrain', name);
-}
-for (const kind of ['body', 'brain']) {
-  $('#' + kind + 'File').onchange = async e => { const f = e.target.files[0]; if (!f) return;
-    try {
-      if (kind === 'brain' && f.type.startsWith('video/')) { Particles?.setBrainVideo(URL.createObjectURL(f)); modelNames.brain = f.name; setStatus('stBrain', f.name); }
-      else loadModel(kind, await f.text(), f.name);
-      setScene(SCENES.findIndex(s => s.type === (kind === 'body' ? 'fiber' : 'signal'))); }
-    catch (err) { alert('Could not read that model: ' + err.message); } };
-  (async () => { try { const r = await fetch(kind + '.obj'); if (r.ok) loadModel(kind, await r.text(), kind + '.obj'); } catch {} })();
-}
+loadNextTo('bust', ['bust.obj']).then(found => { if (!found) bustState = 'HANNIBAL — NO BUST: PRESS S › 05 YOUR FILES › BUST'; }, err => { bustState = 'HANNIBAL — BUST.OBJ: ' + err.message.toUpperCase(); });
 $('#fontFile').onchange = async e => { const f = e.target.files[0]; if (!f) return;
   try { await useFont(await f.arrayBuffer(), f.name); } catch (err) { alert('Could not load that font: ' + err.message); } };
 $('#overlay').checked = settings.overlay; $('#overlay').onchange = e => setOverlay(e.target.checked);
@@ -1724,10 +1998,18 @@ $('#ovFile').onchange = e => { const f = e.target.files[0]; if (f) { Overlay.loa
 $('#ovBlend').value = settings.ovBlend; $('#ovBlend').onchange = e => { settings.ovBlend = e.target.value; save(); };
 $('#ovOpacity').value = settings.ovOpacity; $('#ovOpacity').oninput = e => { settings.ovOpacity = +e.target.value; save(); };
 $('#hacker').checked = settings.hacker; $('#hacker').onchange = e => setHacker(e.target.checked);
+function setMirror(v) { settings.mirror = v; [...$('#mirrors').children].forEach((b, i) => b.classList.toggle('on', MIRRORS[i] === v)); save(); }
+const nextMirror = () => setMirror(MIRRORS[(MIRRORS.indexOf(settings.mirror) + 1) % MIRRORS.length]);
+$('#mirrors').innerHTML = MIRRORS.map(m => `<button>${m}</button>`).join(''); setMirror(settings.mirror);
+$('#mirrors').onclick = e => { const i = [...$('#mirrors').children].indexOf(e.target); if (i >= 0) setMirror(MIRRORS[i]); };
+$('#mirrorStyle').value = settings.mirrorStyle; $('#mirrorStyle').onchange = e => { settings.mirrorStyle = e.target.value; setMirror(+settings.mirror ? settings.mirror : '4'); };     // choosing a style always shows it
+$('#cutout').checked = settings.cutout; $('#cutout').onchange = e => { settings.cutout = e.target.checked; save(); };
 $('#strobe').checked = settings.strobe; $('#strobe').onchange = e => setStrobe(e.target.checked);
 $('#phrases').value = settings.phrases; $('#phrases').oninput = e => { settings.phrases = e.target.value; Text.idx = -1; save(); };
 $('#auto').value = settings.auto; $('#auto').onchange = e => { settings.auto = e.target.value; save(); };
 $('#fire').onclick = () => Text.trigger();
+function showPanel(on) { $('#panel').classList.toggle('hidden', !on); if (!on) document.activeElement?.blur(); }   // a hidden control must not catch Space or the arrows
+$('#hidePanel').onclick = () => showPanel(false);
 $('#clockIn').onchange = e => { clockId = e.target.value; tickTimes = []; updateSrc(); };
 // Switching the audio input takes effect immediately (no need to press Start again).
 $('#audioIn').onchange = async e => {
@@ -1737,18 +2019,21 @@ $('#audioIn').onchange = async e => {
 };
 function updateSrc() {
   const a = $('#audioIn'), c = $('#clockIn');
-  srcText = source ? (clockId ? 'MIDI CLOCK' : 'AUDIO') + ' · ' + (a.options[a.selectedIndex]?.text || 'INPUT') : 'NO INPUT';
+  srcText = source ? (clockId ? 'MIDI CLOCK' : 'AUDIO') + ' · ' + (a.options[a.selectedIndex]?.text || 'INPUT') : 'NO INPUT — PRESS S › 01 INPUT';
   $('#srcName').textContent = srcText;
+}
+async function joinAudio() {          // straight to the chosen / remembered input
+  await listAudioInputs();
+  await openInput($('#audioIn').value);
+  updateSrc();
+  $('#go').disabled = false;
 }
 $('#perm').onclick = async () => {
   try {
     await actx.resume();
     await openInput();               // permission prompt; unlocks device labels
-    await listAudioInputs();
-    await openInput($('#audioIn').value);   // switch straight to the chosen / remembered input
-    updateSrc();
+    await joinAudio();
     await initMidi();
-    $('#go').disabled = false;
     $('#perm').textContent = 'Access granted';
   } catch (e) { alert('Audio access failed: ' + e.message); }
 };
@@ -1757,11 +2042,26 @@ $('#go').onclick = async () => {
   settings.audioId = $('#audioIn').value; save();
   await openInput($('#audioIn').value);
   updateSrc();
-  $('#panel').classList.add('hidden');
+  showPanel(false);
 };
+// After a reload the permissions are still there: the input used last time and MIDI come back by themselves. Browsers let sound through after a first click or key.
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => actx.resume(), { once: true });
+(async () => {
+  const allowed = name => navigator.permissions.query({ name }).then(p => p.state === 'granted', () => false);
+  const midi = await allowed('midi'); if (midi) initMidi();
+  if (!settings.audioId || !await allowed('microphone')) return;
+  if (!(await navigator.mediaDevices.enumerateDevices()).some(d => d.deviceId === settings.audioId)) return;    // unplugged: never fall back to the microphone unasked
+  await joinAudio();
+  if (midi) $('#perm').textContent = 'Access granted';
+})().catch(err => console.warn('Could not reopen the last audio input:', err));
+
 addEventListener('keydown', e => {
-  if (/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-  const key = e.key.toLowerCase();
+  const key = e.key.toLowerCase(), on = e.target.tagName;
+  if (on === 'TEXTAREA' || e.metaKey || e.ctrlKey) return;            // writing a phrase, or a browser shortcut
+  if (on === 'SELECT' || on === 'INPUT') {                            // the last control clicked keeps the focus: it gets arrows, Space and Enter, never the letters
+    if (key.length > 1 || key === ' ') return;
+    e.preventDefault();
+  }
   if (key === 'escape' && learning) { learning = null; renderMap(); }
   if (key >= '1' && key <= String(SCENES.length)) setScene(+key - 1);
   if (key === 'arrowright') setScene(settings.scene + 1);
@@ -1770,10 +2070,12 @@ addEventListener('keydown', e => {
   if (key === 't') setStrobe(!settings.strobe);
   if (key === 'x') setHacker(!settings.hacker);
   if (key === 'o') setOverlay(!settings.overlay);
+  if (key === 'd') setObject(!settings.object);
+  if (key === 'm') nextMirror();
   if (key === 'b') blackout = !blackout;
   if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (key === 'h') { showHud = !showHud; $('#hud').classList.toggle('hidden', !showHud); }
-  if (key === 's') $('#panel').classList.toggle('hidden');
+  if (key === 's') showPanel($('#panel').classList.contains('hidden'));
 });
 
 setScene(settings.scene); Transition.t0 = -9;
